@@ -1,7 +1,7 @@
 import typer
 
 from yardstiq.database.data_base import register_algo, clear_algo, delete_algo
-from .utils import load_file, get_import_algorithm
+from .utils import load_file, get_import_algorithm, algorithm_info
 from yardstiq.registry import algorithm_database
 from yardstiq.registry.push_qall import push_algorithm_qall
 
@@ -62,3 +62,12 @@ def clear_algos(
         typer.echo(f"Warning: can't delete algorithm with id : {id}")
     else:
         typer.echo(f"Successfully removed algorithm : {id}")
+
+
+@algo_cli.command("info")
+def info_algorithm(
+    id: str = typer.Argument(..., help="Name of the algorithm to print informations"),
+):
+    """Print algorithm specifique informations"""
+    info = algorithm_info(id)
+    typer.echo(info)

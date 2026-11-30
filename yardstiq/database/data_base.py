@@ -44,3 +44,14 @@ def delete_module(module_id: int) -> bool:
     cursor.execute("DELETE FROM modules WHERE id = ?", (module_id))
     cursor.connection.commit()
     return cursor.rowcount > 0
+
+
+def get_algorithm(id: int) -> tuple | None:
+    cursor.execute("SELECT id, problem, version, hash FROM algorithms WHERE id = ?",(id,),)
+    return cursor.fetchone()
+
+
+def get_algorithms() -> list[Algorithm] | None:
+    cursor.execute("SELECT id, problem, version, hash FROM algorithms")
+    return cursor.fetchall()
+

@@ -18,6 +18,7 @@ class WorkflowInfo:
     instance: Instance
     config: Config
     local: bool
+    classic_local: bool
 
 
 @dataclass(frozen=True)

@@ -46,12 +46,19 @@ def run(
         False, "--debug", help="Option to print log info"
     ),
     local: Optional[bool] = typer.Option(
-        False, "--local", help="Option to run the workflow remotely on a server"
+        False, "--local", "-l", help="Option to run the workflow localy"
+    ),
+    classic_local: Optional[bool] = typer.Option(
+        False, "--classic-local", "-cl", help="Option to run the workflow's classical part localy and use remote QPU"
     ),
 ):
     """Take a specific problem with a dataset and a QPU/EMU to run an instance.
-    E.g.: ys run maxcut aqora-maxcut-01 qiskit-aer -c 'max-shot 10000 max-duration 10000 ...'
+    E.g.: ys run <problem> <data set> <QPU> -c "max-shot 10"
     """
+
+    if local and classic_local:
+        typer.echo("Error: Please chose between 'local' and 'partially local'")
+        return
 
     debug_print(f"Initiating compilation run for: {problem}, {dataset}, {qpu}", debug)
 
@@ -68,7 +75,7 @@ def run(
         True,
     )
 
-    workflow_info = create_workflow_info(parsed_instance, parsed_config, local)
+    workflow_info = create_workflow_info(parsed_instance, parsed_config, local, classic_local)
     debug_print(f"Workflow created : {workflow_info}", debug)
 
     workflow_run = create_workflowrun(workflow_info, engine)

@@ -2,7 +2,7 @@ import importlib
 import pkgutil
 import json
 
-from yardstiq.database.data_base import cursor
+from yardstiq.database.data_base import get_algorithms
 from yardstiq.object.algorithm import Algorithm
 from yardstiq.registry import algorithm_database
 
@@ -26,9 +26,8 @@ def placeholder_qall(data):
 
 def load_db():
     """Loads all algorithms stored in database"""
-    cursor.execute("SELECT id, problem, version, hash FROM algorithms")
-    data = cursor.fetchall()
 
+    data = get_algorithms()
     for row in data:
         algo_id, problem, version, algo_hash = row
         name = ":".join([problem, version])

@@ -2,7 +2,7 @@ import tempfile
 import textwrap
 
 from qall.core import create_workflow_run, run_task, run
-from qall.object.resource import QpuSpec, Resource
+from qall.object.resource import QpuSpec, Resource, ExecutionMode
 from qall.provider.workflow.local.local_provider import LocalWorkflowProviderClient
 from qall.registry import BlockRegistry
 from yardstiq.core.create_source import create_source
@@ -22,6 +22,13 @@ class Qall(Engine):
     def run_workflowinfo(cls, workflow: WorkflowInfo) -> WorkflowRun | None:
         provider = log_to_provider()
 
+        if workflow.local:
+            mode = ExecutionMode.local
+        elif workflow.classic_local:
+            mode = ExecutionMode.classical_local_quantum_remote
+        else :
+            mode = ExecutionMode.remote
+        
         try:
             resources = cls._get_resources(workflow.local, provider)
             resource = cls._check_availability(workflow.config.hardware, resources)
@@ -32,10 +39,10 @@ class Qall(Engine):
 
         try:
             if not algorithm.hash:
-                return cls._run_algorithm_source(algorithm, resource, workflow)
-            return cls._run_algorithm_hash(algorithm, resource, workflow)
-        except Exception:
-            print(f"Failed to execute algorithm {algorithm.version}")
+                return cls._run_algorithm_source(algorithm, resource, workflow, mode)
+            return cls._run_algorithm_hash(algorithm, resource, workflow, mode)
+        except Exception as e:
+            print(f"Failed to execute algorithm {algorithm.version}. Reason : {e}")
             return None
 
     @classmethod
@@ -82,17 +89,18 @@ class Qall(Engine):
         algorithm: Algorithm,
         resource: Resource,
         workflow: WorkflowInfo,
+        mode : ExecutionMode
     ) -> WorkflowRun:
         res = run(
             entrypoint_hash=algorithm.hash,
             allowed_qpus=[resource.name],
-            local_only=True,
+            execution_mode= mode,
         )
         return WorkflowRun(workflow, version=algorithm.version, result=res)
 
     @staticmethod
     def _run_algorithm_source(
-        algorithm: Algorithm, resource: Resource, workflow: WorkflowInfo
+        algorithm: Algorithm, resource: Resource, workflow: WorkflowInfo, mode : ExecutionMode
     ) -> WorkflowRun:
         algo_source = create_source(algorithm.func(workflow.config))
         header = textwrap.dedent("""\
@@ -106,7 +114,7 @@ class Qall(Engine):
 
             res = run(
                 entrypoint_file=file.name,
-                local_only=True,
+                execution_mode=mode,
                 allowed_qpus=[resource.name],
             )
         return WorkflowRun(workflow, version=algorithm.version, result=res)
@@ -119,21 +127,7 @@ class Qall(Engine):
 
         constraints: dict[str, int | float] = {}
 
-        def collect_constraints(node_hash: str) -> None:
-            task = DISK.get_node_from_local(node_hash)
-            for key, val in task.resources.quantum.to_dict().items():
-                if key not in constraints:
-                    constraints[key] = val
-                elif key.startswith("max"):
-                    constraints[key] = min(constraints[key], val)
-                elif key.startswith("min"):
-                    constraints[key] = max(constraints[key], val)
-
-            for child_hash in task.children.values():
-                collect_constraints(child_hash)
-
-        collect_constraints(algorithm.hash)
-
+        collect_constraints(algorithm.hash, constraints)
         for key, limit in constraints.items():
             spec_val = getattr(q_spec, key, None)
             if spec_val is None:
@@ -160,3 +154,28 @@ class Qall(Engine):
     @staticmethod
     def delete():
         pass
+
+def collect_constraints(
+    node_hash: str,
+    constraints: dict[str, int | float],
+    visited: set[str] | None = None,
+) -> None:
+    if visited is None:
+        visited = set()
+    if node_hash in visited:
+        return
+    visited.add(node_hash)
+
+    task = DISK.get_node_from_local(node_hash)
+    for key, val in task.resources.quantum.to_dict().items():
+        if val is None:
+            continue
+        if key not in constraints:
+            constraints[key] = val
+        elif key.startswith("max"):
+            constraints[key] = min(constraints[key], val)
+        elif key.startswith("min"):
+            constraints[key] = max(constraints[key], val)
+
+    for child_hash in task.children.values():
+        collect_constraints(child_hash, constraints, visited)

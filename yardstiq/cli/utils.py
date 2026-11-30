@@ -15,10 +15,12 @@ from rich import box
 
 from yardstiq.object.config import Config
 from yardstiq.object import Algorithm, Module
+from yardstiq.registry import algorithm_database, module_database
+from yardstiq.database.data_base import get_algorithm
+from yardstiq.engine.qall_engine import collect_constraints
 
 from typing import Optional
 from qall.object.resource import Resource, ResourceAvailability
-from yardstiq.registry import algorithm_database, module_database
 
 
 def create_config(raw: Optional[str], qpu: str) -> Config:
@@ -252,3 +254,45 @@ def list_ressource_str(lst: list[Resource]) -> str:
         )
 
     return _render_to_str(table)
+
+
+def algorithm_info(algorithm_id: int) -> str:
+    data = get_algorithm(algorithm_id)
+    if not data:
+        return _render_to_str(
+            Panel(f"[bold red]Algorithm #{algorithm_id} not found.[/]", border_style="red", box=box.ROUNDED)
+        )
+
+    algo_id, problem, version, algo_hash = data
+    constraints: dict[str, int | float] = {}
+    if algo_hash:
+        collect_constraints(algo_hash, constraints)
+
+    header = (
+        f"[bold cyan]{problem}[/] [dim]({version})[/]\n"
+        f"[dim]ID:[/] [bold]{algo_id}[/]  |  "
+        f"[dim]Hash:[/] {_fmt_dim_unknown(algo_hash or 'Source (no hash)')}"
+    )
+
+    constraints_table = Table(show_header=False, box=None, padding=(0, 1))
+    if constraints:
+        for key, val in sorted(constraints.items()):
+            label = key.replace("_", " ").capitalize()
+            val_fmt = f"{val:,}".replace(",", " ") if isinstance(val, int) else str(val)
+            
+            style = "bold yellow" if key.startswith("max") else "bold cyan"
+            constraints_table.add_row(f"[dim]{label} :[/]", f"[{style}]{val_fmt}[/]")
+    else:
+        constraints_table.add_row("[dim]Status :[/]", "[green]No hardware constraints[/]")
+
+    constraints_panel = Panel(
+        constraints_table,
+        title="[bold yellow]Hardware Constraints[/]",
+        border_style="yellow",
+        box=box.ROUNDED,
+    )
+
+    return _render_to_str(
+        Panel(header, border_style="cyan", box=box.ROUNDED),
+        constraints_panel,
+    )
