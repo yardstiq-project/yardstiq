@@ -10,3 +10,19 @@ class Engine(ABC):
     @abstractmethod
     def run_workflowinfo(workflow: WorkflowInfo) -> WorkflowRun:
         pass
+
+    @abstractmethod
+    def login():
+        pass
+
+    @abstractmethod
+    def logout():
+        pass
+
+    @abstractmethod
+    def add():
+        pass
+
+    @abstractmethod
+    def delete():
+        pass

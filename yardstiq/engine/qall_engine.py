@@ -1,4 +1,3 @@
-import logging
 import tempfile
 import textwrap
 
@@ -12,7 +11,6 @@ from yardstiq.object import Algorithm, Engine
 from yardstiq.object.workflow import WorkflowInfo, WorkflowRun
 from yardstiq.registry import algorithm_database
 
-logger = logging.getLogger(__name__)
 DISK = BlockRegistry()
 LOCAL_RESOURCES = LocalWorkflowProviderClient()
 
@@ -29,7 +27,7 @@ class Qall(Engine):
             resource = cls._check_availability(workflow.config.hardware, resources)
             algorithm = cls._get_algorithm(workflow.instance.problem, resource.qpu)
         except Exception as e:
-            logger.error("Failed to prepare workflow execution: %s", e)
+            print(f"Failed to prepare workflow execution: {e}")
             return None
 
         try:
@@ -37,7 +35,7 @@ class Qall(Engine):
                 return cls._run_algorithm_source(algorithm, resource, workflow)
             return cls._run_algorithm_hash(algorithm, resource, workflow)
         except Exception:
-            logger.exception("Failed to execute algorithm %s", algorithm.version)
+            print(f"Failed to execute algorithm {algorithm.version}")
             return None
 
     @classmethod
@@ -146,3 +144,19 @@ class Qall(Engine):
                 return False
 
         return True
+
+    @staticmethod
+    def login():
+        pass
+
+    @staticmethod
+    def logout():
+        pass
+
+    @staticmethod
+    def add():
+        pass
+
+    @staticmethod
+    def delete():
+        pass

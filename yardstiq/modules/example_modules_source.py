@@ -1,5 +1,4 @@
 from yardstiq.sdk.module import module
-from qall import run
 
 
 @module(tags=["dense"], qall_args={"requirements": ["numpy"]}, local=True)

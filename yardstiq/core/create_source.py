@@ -70,7 +70,7 @@ def create_source(
     func_defs = []
     core_lines = [
         "@workflow(requirements=['qiskit', 'numpy'])",
-        "def example_source():",
+        "def source():",
         "    res = None",
     ]
 

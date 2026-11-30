@@ -22,11 +22,11 @@ def log_to_provider() -> WorkflowProviderClient | None:
     return provider
 
 
-def list_provider_resources(local: bool = False) -> None | str:
+def list_provider_resources(local: bool = False) -> None | list[Resource]:
     """Prints all resources available from provider"""
 
-    provider = log_to_provider()
     if not local:
+        provider = log_to_provider()
         if provider is None:
             return None
         lst = provider.list_quantum_resources()

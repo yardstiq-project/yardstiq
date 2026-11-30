@@ -1,17 +1,16 @@
 import typer
 from yardstiq.core.resources import list_provider_resources
 from typing import Optional
-from .utils import list_ressource_str
+from .utils import list_ressource_str,resource_str
 
 resource_cli = typer.Typer(
     name="resource", help="Resources for Yardstiq", no_args_is_help=True
 )
 
-
 @resource_cli.command("ls")
 def list_resources(
     local: Optional[bool] = typer.Option(
-        False, "--local", help="Option to run the workflow remotely on a server"
+        False, "--local", "-l", help="Option to gather local ressources"
     ),
 ):
     """Prints all resources available"""
@@ -22,3 +21,25 @@ def list_resources(
         return
     lst_str = list_ressource_str(lst)
     typer.echo(lst_str)
+
+@resource_cli.command("info")
+def list_resources(
+    name : str =   typer.Argument(
+        ..., help="Name of the resource to display"
+    ),
+    local: Optional[bool] = typer.Option(
+        False, "--local", "-l", help="Option to gather local ressources"
+    ),
+):
+    """Prints specific resource available"""
+
+    lst = list_provider_resources(local)
+    if not lst:
+        typer.echo("Error: No resources found")
+        return
+    resource = next((element for element in lst if element.name == name), None)
+    if not resource:
+        typer.echo(f"Can't find resource : {name}")
+        return
+    r_str = resource_str(resource)
+    typer.echo(r_str)
