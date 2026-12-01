@@ -3,6 +3,7 @@ from qall.core.registry import WorkflowSpec
 from qall.core import push_workflow_on_registry
 from yardstiq.object import Algorithm, Module
 from yardstiq.core.create_source import create_source, create_task
+import uuid
 
 
 def push_algorithm_qall(

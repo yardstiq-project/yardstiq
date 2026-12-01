@@ -43,8 +43,14 @@ def module_add(
             f"[cyan]Pushing [bold]{module.name}[/bold] to Qall registry...[/cyan]"
         ):
             module_hash = push_module_qall(folder, module, requirement)
+        
+        if not register_module(module, module_hash):
+            err_console.print(
+                f"[bold red]Error:[/bold red] Module [bold cyan]{module.name}[/bold cyan] is already registered "
+                f"([dim]{module_hash}[/dim])"
+            )
+            continue
 
-        register_module(module, module_hash)
         console.print(
             f"[bold green]✔[/bold green] Successfully added [bold cyan]{module.name}[/bold cyan] to local database "
             f"([dim]{module_hash}[/dim])"
@@ -115,8 +121,18 @@ def delete_module_(
     id: str = typer.Argument(..., help="ID of the module to delete"),
 ):
     """Clear specific module registered in Yardstiq"""
-    if not delete_module(id):
-        err_console.print(f"[bold yellow]Warning:[/bold yellow] Could not delete module [cyan]{id}[/cyan]")
+    try:
+        res = delete_module(id)
+    except Exception as e:
+        err_console.print(f"[bold red]Error:[/bold red] {e}")
         raise typer.Exit(code=1)
 
-    console.print(f"[bold green]✔[/bold green] Successfully removed module [bold cyan]{id}[/bold cyan]")
+    if not res:
+        err_console.print(
+            f"[bold yellow]Warning:[/bold yellow] Could not delete module [cyan]{id}[/cyan]"
+        )
+        raise typer.Exit(code=1)
+
+    console.print(
+        f"[bold green]✔[/bold green] Successfully removed module [bold cyan]{id}[/bold cyan]"
+    )

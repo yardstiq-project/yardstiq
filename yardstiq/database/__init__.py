@@ -7,7 +7,7 @@ cursor = inst.cursor()
 
 cursor.execute("""
 CREATE TABLE IF NOT EXISTS algorithms (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    uuid TEXT PRIMARY KEY,
     problem TEXT NOT NULL,
     version TEXT NOT NULL,
     hash TEXT NOT NULL
@@ -16,7 +16,7 @@ CREATE TABLE IF NOT EXISTS algorithms (
 
 cursor.execute("""
 CREATE TABLE IF NOT EXISTS modules (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    uuid TEXT PRIMARY KEY,
     name TEXT NOT NULL,
     version TEXT NOT NULL,
     hash TEXT NOT NULL,
