@@ -5,7 +5,7 @@ import sys
 from qall.core.registry import WorkflowSpec
 from qall.object.resource import QpuSpec
 
-from rich.console import Console, RenderableType
+from rich.console import Console, RenderableType, Group
 from rich.panel import Panel
 from rich.table import Table
 from rich.columns import Columns
@@ -16,7 +16,7 @@ from rich import box
 from yardstiq.object.config import Config
 from yardstiq.object import Algorithm, Module
 from yardstiq.registry import algorithm_database, module_database
-from yardstiq.database.data_base import get_algorithm
+from yardstiq.database.data_base import get_algorithm, get_module
 from yardstiq.engine.qall_engine import collect_constraints
 
 from typing import Optional
@@ -256,11 +256,14 @@ def list_ressource_str(lst: list[Resource]) -> str:
     return _render_to_str(table)
 
 
-def algorithm_info(algorithm_id: int) -> str:
+def algorithm_info(algorithm_id: int) -> RenderableType:
     data = get_algorithm(algorithm_id)
     if not data:
-        return _render_to_str(
-            Panel(f"[bold red]Algorithm #{algorithm_id} not found.[/]", border_style="red", box=box.ROUNDED)
+        return Panel(
+            f"[bold red]Algorithm #{algorithm_id} not found.[/]",
+            border_style="red",
+            box=box.ROUNDED,
+            expand=False,
         )
 
     algo_id, problem, version, algo_hash = data
@@ -279,7 +282,7 @@ def algorithm_info(algorithm_id: int) -> str:
         for key, val in sorted(constraints.items()):
             label = key.replace("_", " ").capitalize()
             val_fmt = f"{val:,}".replace(",", " ") if isinstance(val, int) else str(val)
-            
+
             style = "bold yellow" if key.startswith("max") else "bold cyan"
             constraints_table.add_row(f"[dim]{label} :[/]", f"[{style}]{val_fmt}[/]")
     else:
@@ -290,9 +293,56 @@ def algorithm_info(algorithm_id: int) -> str:
         title="[bold yellow]Hardware Constraints[/]",
         border_style="yellow",
         box=box.ROUNDED,
+        expand=False,
     )
 
-    return _render_to_str(
-        Panel(header, border_style="cyan", box=box.ROUNDED),
+    return Group(
+        Panel(header, border_style="cyan", box=box.ROUNDED, expand=False),
+        constraints_panel,
+    )
+
+def module_info(module_id: int) -> RenderableType:
+    data = get_module(module_id)
+    print(data)
+    if not data:
+        return Panel(
+            f"[bold red]Algorithm #{module_id} not found.[/]",
+            border_style="red",
+            box=box.ROUNDED,
+            expand=False,
+        )
+
+    id, name, version, hash, tags = data
+    constraints: dict[str, int | float] = {}
+    if hash:
+        collect_constraints(hash, constraints)
+
+    header = (
+        f"[bold cyan]{name}[/] [dim]({version})[/]\n"
+        f"[dim]ID:[/] [bold]{id}[/]  |  "
+        f"[dim]Hash:[/] {_fmt_dim_unknown(hash or 'Source (no hash)')}"
+    )
+
+    constraints_table = Table(show_header=False, box=None, padding=(0, 1))
+    if constraints:
+        for key, val in sorted(constraints.items()):
+            label = key.replace("_", " ").capitalize()
+            val_fmt = f"{val:,}".replace(",", " ") if isinstance(val, int) else str(val)
+
+            style = "bold yellow" if key.startswith("max") else "bold cyan"
+            constraints_table.add_row(f"[dim]{label} :[/]", f"[{style}]{val_fmt}[/]")
+    else:
+        constraints_table.add_row("[dim]Status :[/]", "[green]No hardware constraints[/]")
+
+    constraints_panel = Panel(
+        constraints_table,
+        title="[bold yellow]Hardware Constraints[/]",
+        border_style="yellow",
+        box=box.ROUNDED,
+        expand=False,
+    )
+
+    return Group(
+        Panel(header, border_style="cyan", box=box.ROUNDED, expand=False),
         constraints_panel,
     )

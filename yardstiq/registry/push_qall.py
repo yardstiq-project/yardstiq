@@ -39,11 +39,15 @@ def push_algorithm_qall(
 
 def push_module_qall(folder: str, module: Module, requirement: list[str]) -> str:
     source = create_task([module], True)
+    if source is None:
+        raise ValueError("Error: create task didn't work")
+
     imp = "from qall import task\n"
     for req in requirement:
         imp += f"import {req}\n"
-        imp += "\n"
-        file_source = imp + source
+    imp += "\n"
+
+    file_source = imp + source
 
     with tempfile.NamedTemporaryFile(
         mode="w+", delete=True, suffix=".py", dir=folder

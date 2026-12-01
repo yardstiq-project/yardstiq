@@ -28,6 +28,9 @@ def load_db():
     """Loads all algorithms stored in database"""
 
     data = get_algorithms()
+    if not data:
+        return
+    
     for row in data:
         algo_id, problem, version, algo_hash = row
         name = ":".join([problem, version])

@@ -5,7 +5,7 @@ import json
 from yardstiq.database.data_base import cursor
 from yardstiq.object.module import Module
 from yardstiq.registry import module_database
-
+from yardstiq.database.data_base import get_modules
 
 def load_all_algorithms():
     """Automatically imports all modules in the current package to ensure that all modules are registered."""
@@ -24,9 +24,10 @@ def placeholder_qall(data):
 
 def load_db():
     """Loads all modules stored in database"""
-    cursor.execute("SELECT id, name, version, hash, tags FROM modules")
-    data = cursor.fetchall()
-
+    data = get_modules()
+    if not data:
+        return
+    
     for row in data:
         module_id, name, version, module_hash, tags_str = row
 
@@ -43,6 +44,7 @@ def load_db():
             tags=tags,
             qall_args={},
             hash=module_hash,
+            id=module_id
         )
 
         module_database.register_module(module)

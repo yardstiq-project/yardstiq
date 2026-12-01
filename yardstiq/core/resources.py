@@ -1,6 +1,4 @@
-import typer
-
-from qall.object.resource import ResourceAvailability, Resource
+from qall.object.resource import  Resource
 from qall.provider.workflow import get_provider_client_by_name
 from qall.provider.workflow.provider_client import WorkflowProviderClient
 from qall.provider.login import get_provider_login_credentials, get_logged_provider_name

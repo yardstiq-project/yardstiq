@@ -12,7 +12,7 @@ def register_algo(algorithm: Algorithm, hash: str):
     cursor.connection.commit()
 
 
-def register_module(module: Module, hahs: str):
+def register_module(module: Module, hash: str):
 
     tags = json.dumps(module.tags)
     cursor.execute(
@@ -51,7 +51,15 @@ def get_algorithm(id: int) -> tuple | None:
     return cursor.fetchone()
 
 
-def get_algorithms() -> list[Algorithm] | None:
+def get_algorithms() -> list[tuple] | None:
     cursor.execute("SELECT id, problem, version, hash FROM algorithms")
     return cursor.fetchall()
+
+def get_modules() -> list[tuple] | None:
+    cursor.execute("SELECT id, name, version, hash, tags FROM modules")
+    return cursor.fetchall()    
+
+def get_module(id : int) -> tuple | None:
+    cursor.execute("SELECT id, name, version, hash, tags FROM modules WHERE id = ?", (id,),)
+    return cursor.fetchone()    
 

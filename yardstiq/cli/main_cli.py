@@ -75,10 +75,10 @@ def run(
         True,
     )
 
-    workflow_info = create_workflow_info(parsed_instance, parsed_config, local, classic_local)
+    workflow_info = create_workflow_info(parsed_instance, parsed_config, local, classic_local, debug)
     debug_print(f"Workflow created : {workflow_info}", debug)
 
-    workflow_run = create_workflowrun(workflow_info, engine)
+    workflow_run = create_workflowrun(workflow_info, engine, debug)
     debug_print(f"Workflowrun executed : {workflow_run}", debug)
     if not workflow_run:
         typer.echo(

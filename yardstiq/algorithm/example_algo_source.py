@@ -2,13 +2,13 @@ from yardstiq.registry import module_database
 from yardstiq.sdk.algorithm import algorithm
 
 from qall.object.resource import QpuModality, QpuTopology
-
+from yardstiq.object import Module
 
 @algorithm(
     problem="exemple_algorithm",
     version="1.0.0",
 )
-def example_source(_):
+def example_source(_) -> list[Module]:
     """ """
 
     # modules
