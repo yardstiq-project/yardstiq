@@ -89,12 +89,13 @@ def get_modules() -> list[tuple]:
     return cursor.fetchall()
 
 
-def get_module(module_uuid: str) -> list[tuple] | None:
+def get_module(module_uuid: str) -> list[tuple]:
     cursor.execute(
         "SELECT uuid, name, version, hash, tags FROM modules WHERE uuid LIKE ?",
         (f"{module_uuid}%",),
     )
     return cursor.fetchall()
+
 
 def algorithm_hash_exists(hash_value: str) -> bool:
     cursor.execute(

@@ -93,8 +93,6 @@ def parse_extra_args(args: list[str]) -> dict[str, str]:
     return extra_dict
 
 
-
-
 def load_file(file_path: str) -> str:
 
     module_name = os.path.splitext(os.path.basename(file_path))[0]
@@ -117,10 +115,6 @@ def get_import_modules() -> list[Module]:
     return module_database.get_non_local()
 
 
-    
-
-
-
 def _render_to_str(*renderables: RenderableType, width: int = 120) -> str:
     buf = StringIO()
     console = Console(file=buf, force_terminal=True, width=width)
@@ -128,11 +122,13 @@ def _render_to_str(*renderables: RenderableType, width: int = 120) -> str:
         console.print(item)
     return buf.getvalue()
 
+
 def _fmt_availability(avail: ResourceAvailability) -> str:
     val = avail.value
     if avail == ResourceAvailability.available:
         return f"[bold green]{val}[/]"
     return f"[dim]{val}[/]"
+
 
 def _fmt_qpu_type(qpu_type: str) -> str:
     if qpu_type == "physical":
@@ -140,6 +136,7 @@ def _fmt_qpu_type(qpu_type: str) -> str:
     if qpu_type == "emulator":
         return f"[blue]{qpu_type}[/]"
     return f"[dim]{qpu_type}[/]"
+
 
 def _fmt_dim_unknown(value: str, style: str = "") -> str:
     if value in ("unknown", "N/A", ""):
@@ -152,6 +149,7 @@ MODALITY_STYLES = {
     "linear_optic": "bright_magenta",
     "analog": "dark_orange",
 }
+
 
 def _fmt_modality(modality: str) -> str:
     if modality in ("unknown", "N/A", ""):
@@ -173,15 +171,27 @@ def resource_str(res: Resource) -> str:
     price_table = Table(show_header=False, box=None, padding=(0, 1))
     p = res.price
     if p.price_per_hour > 0:
-        price_table.add_row("[dim]Hour :[/]", f"[bold green]{p.price_per_hour:.2f} {p.currency}/h[/]")
+        price_table.add_row(
+            "[dim]Hour :[/]", f"[bold green]{p.price_per_hour:.2f} {p.currency}/h[/]"
+        )
     if p.price_per_shot > 0:
-        price_table.add_row("[dim]Shot :[/]", f"[bold green]{p.price_per_shot:.5f} {p.currency}[/]")
+        price_table.add_row(
+            "[dim]Shot :[/]", f"[bold green]{p.price_per_shot:.5f} {p.currency}[/]"
+        )
     if p.price_per_circuit > 0:
-        price_table.add_row("[dim]Circuit :[/]", f"[bold green]{p.price_per_circuit:.4f} {p.currency}[/]")
+        price_table.add_row(
+            "[dim]Circuit :[/]",
+            f"[bold green]{p.price_per_circuit:.4f} {p.currency}[/]",
+        )
     if not price_table.rows:
         price_table.add_row("[dim]Cost :[/]", "[green]Free / Included[/]")
 
-    price_panel = Panel(price_table, title="[bold green]Pricing[/]", border_style="green", box=box.ROUNDED)
+    price_panel = Panel(
+        price_table,
+        title="[bold green]Pricing[/]",
+        border_style="green",
+        box=box.ROUNDED,
+    )
 
     panels = []
     if res.qpu:
@@ -189,22 +199,34 @@ def resource_str(res: Resource) -> str:
         qpu_table = Table(show_header=False, box=None, padding=(0, 1))
         qpu_table.add_row("[dim]Model :[/]", f"[bold]{q.model_name or 'N/A'}[/]")
         qpu_table.add_row("[dim]Type :[/]", _fmt_qpu_type(q.type.value))
-        qpu_table.add_row("[dim]Qubits :[/]", f"[bold white on blue] {q.available_qubits} qubits [/]")
+        qpu_table.add_row(
+            "[dim]Qubits :[/]", f"[bold white on blue] {q.available_qubits} qubits [/]"
+        )
         qpu_table.add_row("[dim]Modality :[/]", _fmt_modality(q.modality.value))
         qpu_table.add_row("[dim]Technology :[/]", _fmt_dim_unknown(q.technology.value))
         qpu_table.add_row("[dim]Topology :[/]", _fmt_dim_unknown(q.topology.value))
-        qpu_table.add_row("[dim]Limits :[/]", f"{q.max_shots:,} shots | {q.max_ops:,} ops".replace(",", " "))
+        qpu_table.add_row(
+            "[dim]Limits :[/]",
+            f"{q.max_shots:,} shots | {q.max_ops:,} ops".replace(",", " "),
+        )
         qpu_table.add_row(
             "[dim]Features :[/]",
             f"MCM: {'[green]Yes[/]' if q.mcm_support else '[dim]No[/]'} | "
             f"Reset: {'[green]Yes[/]' if q.reset_support else '[dim]No[/]'} | "
-            f"Bookable: {'[green]Yes[/]' if q.bookable else '[dim]No[/]'}"
+            f"Bookable: {'[green]Yes[/]' if q.bookable else '[dim]No[/]'}",
         )
         if q.gateset:
             qpu_table.add_row("[dim]Gateset :[/]", f"[dim]{', '.join(q.gateset)}[/]")
 
         border = "yellow" if q.type.value == "physical" else "blue"
-        panels.append(Panel(qpu_table, title=f"[bold {border}]QPU Spec[/]", border_style=border, box=box.ROUNDED))
+        panels.append(
+            Panel(
+                qpu_table,
+                title=f"[bold {border}]QPU Spec[/]",
+                border_style=border,
+                box=box.ROUNDED,
+            )
+        )
 
     panels.append(price_panel)
 
@@ -219,7 +241,7 @@ def list_ressource_str(lst: list[Resource]) -> str:
         box=box.ROUNDED,
         border_style="cyan",
         header_style="bold white",
-        row_styles=["", "on grey23"]
+        row_styles=["", "on grey23"],
     )
     table.add_column("NAME", style="bold cyan", min_width=28)
     table.add_column("AVAILABILITY")
@@ -228,7 +250,9 @@ def list_ressource_str(lst: list[Resource]) -> str:
     table.add_column("MODALITY")
     table.add_column("TOPOLOGY")
 
-    available_resources = [r for r in lst if r.availability == ResourceAvailability.available]
+    available_resources = [
+        r for r in lst if r.availability == ResourceAvailability.available
+    ]
     available_resources.sort(key=lambda r: (r.qpu.type.value if r.qpu else "", r.name))
 
     last_type = None
@@ -256,93 +280,117 @@ def list_ressource_str(lst: list[Resource]) -> str:
     return _render_to_str(table)
 
 
-def algorithm_info(algorithm_id: int) -> RenderableType:
+def algorithm_info(algorithm_id: str) -> RenderableType:
     data = get_algorithm(algorithm_id)
     if not data:
         return Panel(
-            f"[bold red]Algorithm #{algorithm_id} not found.[/]",
+            f"[bold red]Algorithm '{algorithm_id}' not found.[/]",
             border_style="red",
             box=box.ROUNDED,
             expand=False,
         )
 
-    algo_id, problem, version, algo_hash = data
-    constraints: dict[str, int | float] = {}
-    if algo_hash:
-        collect_constraints(algo_hash, constraints)
+    renderables: list[RenderableType] = []
 
-    header = (
-        f"[bold cyan]{problem}[/] [dim]({version})[/]\n"
-        f"[dim]ID:[/] [bold]{algo_id}[/]  |  "
-        f"[dim]Hash:[/] {_fmt_dim_unknown(algo_hash or 'Source (no hash)')}"
-    )
+    for algo_id, problem, version, algo_hash in data:
+        constraints: dict[str, int | float] = {}
+        if algo_hash:
+            collect_constraints(algo_hash, constraints)
 
-    constraints_table = Table(show_header=False, box=None, padding=(0, 1))
-    if constraints:
-        for key, val in sorted(constraints.items()):
-            label = key.replace("_", " ").capitalize()
-            val_fmt = f"{val:,}".replace(",", " ") if isinstance(val, int) else str(val)
+        header = (
+            f"[bold cyan]{problem}[/] [dim]({version})[/]\n"
+            f"[dim]ID:[/] [bold]{algo_id}[/]  |  "
+            f"[dim]Hash:[/] {_fmt_dim_unknown(algo_hash or 'Source (no hash)')}"
+        )
 
-            style = "bold yellow" if key.startswith("max") else "bold cyan"
-            constraints_table.add_row(f"[dim]{label} :[/]", f"[{style}]{val_fmt}[/]")
-    else:
-        constraints_table.add_row("[dim]Status :[/]", "[green]No hardware constraints[/]")
+        constraints_table = Table(show_header=False, box=None, padding=(0, 1))
+        if constraints:
+            for key, val in sorted(constraints.items()):
+                label = key.replace("_", " ").capitalize()
+                val_fmt = (
+                    f"{val:,}".replace(",", " ") if isinstance(val, int) else str(val)
+                )
 
-    constraints_panel = Panel(
-        constraints_table,
-        title="[bold yellow]Hardware Constraints[/]",
-        border_style="yellow",
-        box=box.ROUNDED,
-        expand=False,
-    )
+                style = "bold yellow" if key.startswith("max") else "bold cyan"
+                constraints_table.add_row(
+                    f"[dim]{label} :[/]", f"[{style}]{val_fmt}[/]"
+                )
+        else:
+            constraints_table.add_row(
+                "[dim]Status :[/]", "[green]No hardware constraints[/]"
+            )
 
-    return Group(
-        Panel(header, border_style="cyan", box=box.ROUNDED, expand=False),
-        constraints_panel,
-    )
+        constraints_panel = Panel(
+            constraints_table,
+            title="[bold yellow]Hardware Constraints[/]",
+            border_style="yellow",
+            box=box.ROUNDED,
+            expand=False,
+        )
 
-def module_info(module_id: int) -> RenderableType:
+        renderables.append(
+            Group(
+                Panel(header, border_style="cyan", box=box.ROUNDED, expand=False),
+                constraints_panel,
+            )
+        )
+
+    return Group(*renderables)
+
+
+def module_info(module_id: str) -> RenderableType:
     data = get_module(module_id)
-    print(data)
     if not data:
         return Panel(
-            f"[bold red]Algorithm #{module_id} not found.[/]",
+            f"[bold red]Module '{module_id}' not found.[/]",
             border_style="red",
             box=box.ROUNDED,
             expand=False,
         )
 
-    id, name, version, hash, tags = data
-    constraints: dict[str, int | float] = {}
-    if hash:
-        collect_constraints(hash, constraints)
+    renderables: list[RenderableType] = []
 
-    header = (
-        f"[bold cyan]{name}[/] [dim]({version})[/]\n"
-        f"[dim]ID:[/] [bold]{id}[/]  |  "
-        f"[dim]Hash:[/] {_fmt_dim_unknown(hash or 'Source (no hash)')}"
-    )
+    for mod_id, name, version, mod_hash, tags in data:
+        constraints: dict[str, int | float] = {}
+        if mod_hash:
+            collect_constraints(mod_hash, constraints)
 
-    constraints_table = Table(show_header=False, box=None, padding=(0, 1))
-    if constraints:
-        for key, val in sorted(constraints.items()):
-            label = key.replace("_", " ").capitalize()
-            val_fmt = f"{val:,}".replace(",", " ") if isinstance(val, int) else str(val)
+        header = (
+            f"[bold cyan]{name}[/] [dim]({version})[/]\n"
+            f"[dim]ID:[/] [bold]{mod_id}[/]  |  "
+            f"[dim]Hash:[/] {_fmt_dim_unknown(mod_hash or 'Source (no hash)')}"
+        )
 
-            style = "bold yellow" if key.startswith("max") else "bold cyan"
-            constraints_table.add_row(f"[dim]{label} :[/]", f"[{style}]{val_fmt}[/]")
-    else:
-        constraints_table.add_row("[dim]Status :[/]", "[green]No hardware constraints[/]")
+        constraints_table = Table(show_header=False, box=None, padding=(0, 1))
+        if constraints:
+            for key, val in sorted(constraints.items()):
+                label = key.replace("_", " ").capitalize()
+                val_fmt = (
+                    f"{val:,}".replace(",", " ") if isinstance(val, int) else str(val)
+                )
 
-    constraints_panel = Panel(
-        constraints_table,
-        title="[bold yellow]Hardware Constraints[/]",
-        border_style="yellow",
-        box=box.ROUNDED,
-        expand=False,
-    )
+                style = "bold yellow" if key.startswith("max") else "bold cyan"
+                constraints_table.add_row(
+                    f"[dim]{label} :[/]", f"[{style}]{val_fmt}[/]"
+                )
+        else:
+            constraints_table.add_row(
+                "[dim]Status :[/]", "[green]No hardware constraints[/]"
+            )
 
-    return Group(
-        Panel(header, border_style="cyan", box=box.ROUNDED, expand=False),
-        constraints_panel,
-    )
+        constraints_panel = Panel(
+            constraints_table,
+            title="[bold yellow]Hardware Constraints[/]",
+            border_style="yellow",
+            box=box.ROUNDED,
+            expand=False,
+        )
+
+        renderables.append(
+            Group(
+                Panel(header, border_style="cyan", box=box.ROUNDED, expand=False),
+                constraints_panel,
+            )
+        )
+
+    return Group(*renderables)

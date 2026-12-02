@@ -43,9 +43,7 @@ class ModuleRegistry:
             if module.version == version:
                 return module
 
-        raise KeyError(
-            f"Module '{name}' with version '{version}' is not registered."
-        )
+        raise KeyError(f"Module '{name}' with version '{version}' is not registered.")
 
     def get_modules(cls) -> dict[str, list[Module]]:
         """Get all registered modules."""

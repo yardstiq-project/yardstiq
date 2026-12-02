@@ -5,7 +5,7 @@ from yardstiq.object import Module
 from yardstiq.registry import register_algorithm
 
 
-def algorithm(problem: str, version: str = None):
+def algorithm(problem: str, version: str = None, qall_args: dict = {},):
     """Algorithm decorator to register an algorithm in the AlgorithmRegistry.
 
     Args:
@@ -15,6 +15,8 @@ def algorithm(problem: str, version: str = None):
 
     if version is None or not isinstance(version, str):
         raise TypeError(f"Algorithm must provide a version string.")
+
+    qall_args = qall_args or {}
 
     def decorator_algorithm(func: Callable):
 
@@ -31,10 +33,11 @@ def algorithm(problem: str, version: str = None):
         name = ":".join([problem, func.__name__, version])
         version_ = func.__name__ + ":" + version
         algorithm_object = Algorithm(
-            problem=problem,
-            func=wrapper,
-            version=version_,
             name=name,
+            problem=problem,
+            version=version_,
+            func=wrapper,
+            qall_args=qall_args
         )
         register_algorithm(algorithm_object)
         return algorithm_object

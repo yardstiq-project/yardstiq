@@ -2,9 +2,9 @@ from yardstiq.object.module import Module
 import inspect
 import ast
 import textwrap
+import json
 
-
-def create_task(modules: list[Module], entrypoint: bool = False):
+def create_task(modules: list[Module], entrypoint: bool = False) -> str:
     func_defs = []
     for module in modules:
         raw_source = inspect.getsource(module.function)
@@ -16,7 +16,7 @@ def create_task(modules: list[Module], entrypoint: bool = False):
         if entrypoint:
             qall_args = "entrypoint=True, " + qall_args
 
-        func_defs.append(f"@task({qall_args})\n{source}")
+        func_defs.append(f"@qall.task({qall_args})\n{source}")
 
     return "\n".join(func_defs) + "\n\n"
 
@@ -47,17 +47,24 @@ def remove_module_decorator(source: str) -> str:
 
 def create_workflow(
     modules: list[Module],
+    args: dict = None
 ):
 
+    qall_args = ", ".join(
+        f"{cle} = {repr(valeur)}" for cle, valeur in args.items()
+    )
+
     core_lines = [
-        "@workflow(requirements=['qiskit', 'numpy'])",
-        "def dynamique_source():",
+        f"@workflow({qall_args})",
+        "def dynamique_source(config = None):",
         "    res = None",
     ]
 
     for module in modules:
-        func_name = module.name
-        core_lines.append(f"    res = {func_name}(res)")
+        if module.hash != "Not registered":
+            core_lines.append(f"    res = {module.name}(res)")
+        else :
+            core_lines.append(f"    res = qall.run('{module.hash}')")
 
     res = "\n".join(core_lines) + "\n"
 
@@ -66,12 +73,18 @@ def create_workflow(
 
 def create_source(
     modules: list[Module],
+    args: dict = None
 ) -> str:
+    
     func_defs = []
+    qall_args = ", ".join(
+        f"{cle} = {repr(valeur)}" for cle, valeur in args.items()
+    )
+    
     core_lines = [
-        "@workflow(requirements=['qiskit', 'numpy'])",
-        "def source():",
-        "    res = None",
+        f"@qall.workflow({qall_args})",
+        "def source(config):",
+        "    res = (config)",
     ]
 
     for module in modules:
@@ -81,11 +94,11 @@ def create_source(
         qall_args = ", ".join(
             f"{cle} = {repr(valeur)}" for cle, valeur in module.qall_args.items()
         )
-        func_defs.append(f"@task({qall_args})\n{source}\n")
+        func_defs.append(f"@qall.task({qall_args})\n{source}\n")
 
         func_name = module.name
         core_lines.append(f"    res = {func_name}(res)")
-
+    core_lines.append(f"    return (res, config)")
     res = "\n".join(func_defs) + "\n\n" + "\n".join(core_lines) + "\n"
 
     return res

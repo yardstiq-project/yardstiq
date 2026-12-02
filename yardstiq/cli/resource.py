@@ -1,11 +1,12 @@
 import typer
 from yardstiq.core.resources import list_provider_resources
 from typing import Optional
-from .utils import list_ressource_str,resource_str
+from .utils import list_ressource_str, resource_str
 
 resource_cli = typer.Typer(
     name="resource", help="Resources for Yardstiq", no_args_is_help=True
 )
+
 
 @resource_cli.command("ls")
 def list_resources(
@@ -22,11 +23,10 @@ def list_resources(
     lst_str = list_ressource_str(lst)
     typer.echo(lst_str)
 
+
 @resource_cli.command("info")
 def list_resources(
-    name : str =   typer.Argument(
-        ..., help="Name of the resource to display"
-    ),
+    name: str = typer.Argument(..., help="Name of the resource to display"),
     local: Optional[bool] = typer.Option(
         False, "--local", "-l", help="Option to gather local ressources"
     ),

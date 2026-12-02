@@ -43,7 +43,7 @@ def module_add(
             f"[cyan]Pushing [bold]{module.name}[/bold] to Qall registry...[/cyan]"
         ):
             module_hash = push_module_qall(folder, module, requirement)
-        
+
         if not register_module(module, module_hash):
             err_console.print(
                 f"[bold red]Error:[/bold red] Module [bold cyan]{module.name}[/bold cyan] is already registered "
@@ -84,7 +84,10 @@ def list_module():
         for idx, module in enumerate(modules):
             name_label = name if idx == 0 else ""
             module_id = getattr(module, "id", None)
-            id_display = str(module_id) if module_id is not None else "Not registered"
+            if module_id != "Not registered":
+                id_display = str(module_id)[:8]
+            else:
+                id_display = "Not registered"
             version_display = str(getattr(module, "version", "-"))
             tags_display = (
                 ", ".join(module.tags) if getattr(module, "tags", None) else "-"
@@ -102,11 +105,14 @@ def list_module():
 
     console.print(table)
 
+
 @module_cli.command("clear")
 def clear_modules():
     """Clear all modules registered in Yardstiq"""
     clear_module()
-    console.print("[bold green]✔[/bold green] All registered modules have been cleared.")
+    console.print(
+        "[bold green]✔[/bold green] All registered modules have been cleared."
+    )
 
 
 @module_cli.command("info")
@@ -115,6 +121,7 @@ def module_info_(
 ):
     """Display module information of a specific module"""
     console.print(module_info(id))
+
 
 @module_cli.command("delete")
 def delete_module_(

@@ -49,7 +49,10 @@ def run(
         False, "--local", "-l", help="Option to run the workflow localy"
     ),
     classic_local: Optional[bool] = typer.Option(
-        False, "--classic-local", "-cl", help="Option to run the workflow's classical part localy and use remote QPU"
+        False,
+        "--classic-local",
+        "-cl",
+        help="Option to run the workflow's classical part localy and use remote QPU",
     ),
 ):
     """Take a specific problem with a dataset and a QPU/EMU to run an instance.
@@ -75,7 +78,9 @@ def run(
         True,
     )
 
-    workflow_info = create_workflow_info(parsed_instance, parsed_config, local, classic_local, debug)
+    workflow_info = create_workflow_info(
+        parsed_instance, parsed_config, local, classic_local, debug
+    )
     debug_print(f"Workflow created : {workflow_info}", debug)
 
     workflow_run = create_workflowrun(workflow_info, engine, debug)
@@ -85,8 +90,9 @@ def run(
             "Error: error while running workflow. Please see above reason if any"
         )
         return
-    typer.echo("Workflow successfully run.")
-    for artefact in workflow_run.result[1]:
-        typer.echo(f"---- Artefact : {artefact.hash}")
+    typer.echo("Workflow terminated run.")
+    if workflow_run.result[1]:
+        for artefact in workflow_run.result[1]:
+            typer.echo(f"---- Artefact : {artefact.hash}")
     # submission manager part
     debug_print(f"Workflowrun executed : {workflow_run}", debug)

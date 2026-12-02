@@ -30,7 +30,7 @@ def load_db():
     data = get_algorithms()
     if not data:
         return
-    
+
     for row in data:
         algo_id, problem, version, algo_hash = row
         name = ":".join([problem, version])

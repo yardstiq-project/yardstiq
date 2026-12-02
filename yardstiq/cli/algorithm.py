@@ -5,7 +5,11 @@ from rich.table import Table
 
 from rich import box
 
-from yardstiq.database.data_base import clear_algorithm, delete_algorithm, register_algorithm
+from yardstiq.database.data_base import (
+    clear_algorithm,
+    delete_algorithm,
+    register_algorithm,
+)
 from yardstiq.registry import algorithm_database
 from yardstiq.registry.push_qall import push_algorithm_qall
 
@@ -41,7 +45,9 @@ def algorithm_add(
         )
         raise typer.Exit(code=1)
 
-    with console.status(f"[cyan]Pushing [bold]{algorithm.name}[/bold] to Qall registry...[/cyan]"):
+    with console.status(
+        f"[cyan]Pushing [bold]{algorithm.name}[/bold] to Qall registry...[/cyan]"
+    ):
         algo_hash = push_algorithm_qall(folder, algorithm, requirement)
 
     if register_algorithm(algorithm, algo_hash) is None:
@@ -50,7 +56,7 @@ def algorithm_add(
             f"([dim]{algo_hash}[/dim])"
         )
         raise typer.Exit(code=1)
-    
+
     console.print(
         f"[bold green]✔[/bold green] Successfully added [bold cyan]{algorithm.name}[/bold cyan] to local database "
         f"([dim]{algo_hash}[/dim])"
@@ -83,9 +89,13 @@ def list_algo():
         for idx, algorithm in enumerate(algorithms):
             problem_label = problem if idx == 0 else ""
             hash_display = algorithm.hash or "[italic yellow]not pushed[/italic yellow]"
+            if algorithm.id != "Not registered":
+                id_display = algorithm.id[:8]
+            else:
+                id_display = algorithm.id
             table.add_row(
                 problem_label,
-                str(algorithm.id),
+                id_display,
                 algorithm.name,
                 hash_display,
             )
@@ -93,11 +103,14 @@ def list_algo():
 
     console.print(table)
 
+
 @algo_cli.command("clear")
 def clear_algos():
     """Clear all algorithms registered in Yardstiq"""
     clear_algorithm()
-    console.print("[bold green]✔[/bold green] All registered algorithms have been cleared.")
+    console.print(
+        "[bold green]✔[/bold green] All registered algorithms have been cleared."
+    )
 
 
 @algo_cli.command("delete")
@@ -122,11 +135,9 @@ def delete_algorithm(
     )
 
 
-
 @algo_cli.command("info")
 def info_algorithm(
     id: str = typer.Argument(..., help="ID or name of the algorithm to inspect"),
 ):
     """Print algorithm specific information"""
     console.print(algorithm_info(id))
-

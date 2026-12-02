@@ -44,6 +44,13 @@ def create_circuit(matrix):
     circuit.measure_all()
     return circuit
 
+@module(local=True)
+def dataset_loader(config = None):
+    if config is None:
+        return 5
+    else:
+        return int(config)
+
 
 @module(tags=["local"], local=True)
 def data_loading(n: int | None, densite=0.5):

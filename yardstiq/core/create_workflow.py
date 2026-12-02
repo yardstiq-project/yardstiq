@@ -4,7 +4,11 @@ from yardstiq.object.workflow import WorkflowInfo
 
 
 def create_workflow_info(
-    instance: Instance, config: Config, local: bool = False, classic_local : bool = False, debug : bool = False
+    instance: Instance,
+    config: Config,
+    local: bool = False,
+    classic_local: bool = False,
+    debug: bool = False,
 ) -> WorkflowInfo:
     """Function that checks availability of the dataset and"""
 
