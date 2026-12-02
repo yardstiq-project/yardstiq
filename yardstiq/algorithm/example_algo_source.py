@@ -20,5 +20,4 @@ def example_source(_) -> list[Module]:
     matrix = module_database["create_matrix"]
     create_circ = module_database["create_circuit"]
     run = module_database["run_circuit"]
-
     return [dataset_loader, data_loading, matrix, create_circ, run]

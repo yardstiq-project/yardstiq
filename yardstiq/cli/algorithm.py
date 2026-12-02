@@ -114,7 +114,7 @@ def clear_algos():
 
 
 @algo_cli.command("delete")
-def delete_algorithm(
+def delete_algorithm_(
     id: str = typer.Argument(..., help="ID or name of the algorithm to delete"),
 ):
     """Clear specific algorithm registered in Yardstiq"""

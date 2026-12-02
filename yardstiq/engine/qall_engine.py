@@ -101,7 +101,7 @@ class Qall(Engine):
 
         if wf_run.status != WorkflowRunStatus.DONE:
             print(f"Error : Workflow failed")
-                    
+
         return res
 
 
@@ -195,7 +195,7 @@ class Qall(Engine):
     ) -> WorkflowRun:
         artifact_hash = None
         try :
-            artifact_hash = push_artifact(workflow.instance.dataset)
+            artifact_hash = push_artifact({"args" : (workflow.instance.dataset,), "kwargs" : {}})
         except Exception as e:
             print(f"Warning: Tried create {workflow.instance.dataset} as an artifact. Fail reason : {e}")
         
@@ -348,7 +348,7 @@ def collect_constraints(
 
     task = DISK.get_node_from_local(node_hash)
     for key, val in task.resources.quantum.to_dict().items():
-        if val is None:
+        if val is None or val is False:
             continue
         if key not in constraints:
             constraints[key] = val

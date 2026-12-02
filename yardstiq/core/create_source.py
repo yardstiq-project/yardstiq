@@ -61,10 +61,10 @@ def create_workflow(
     ]
 
     for module in modules:
-        if module.hash != "Not registered":
+        if module.hash == "Not registered":
             core_lines.append(f"    res = {module.name}(res)")
         else :
-            core_lines.append(f"    res = qall.run('{module.hash}')")
+            core_lines.append(f"    res = qall.run('{module.hash}', res)")
 
     res = "\n".join(core_lines) + "\n"
 
@@ -77,9 +77,12 @@ def create_source(
 ) -> str:
     
     func_defs = []
-    qall_args = ", ".join(
-        f"{cle} = {repr(valeur)}" for cle, valeur in args.items()
-    )
+    if args:
+        qall_args = ", ".join(
+            f"{cle} = {repr(valeur)}" for cle, valeur in args.items()
+        )
+    else:
+        qall_args = ""
     
     core_lines = [
         f"@qall.workflow({qall_args})",
@@ -88,17 +91,19 @@ def create_source(
     ]
 
     for module in modules:
-        raw_source = inspect.getsource(module.function)
-        source = remove_module_decorator(raw_source)
+        if module.hash:
+            core_lines.append(f"    res = qall.run('{module.hash}', res)")
+        else :
+            raw_source = inspect.getsource(module.function)
+            source = remove_module_decorator(raw_source)
 
-        qall_args = ", ".join(
-            f"{cle} = {repr(valeur)}" for cle, valeur in module.qall_args.items()
-        )
-        func_defs.append(f"@qall.task({qall_args})\n{source}\n")
+            qall_args = ", ".join(
+                f"{cle} = {repr(valeur)}" for cle, valeur in module.qall_args.items()
+            )
+            func_defs.append(f"@qall.task({qall_args})\n{source}\n")
 
-        func_name = module.name
-        core_lines.append(f"    res = {func_name}(res)")
+            func_name = module.name
+            core_lines.append(f"    res = {func_name}(res)")
     core_lines.append(f"    return (res, config)")
     res = "\n".join(func_defs) + "\n\n" + "\n".join(core_lines) + "\n"
-
     return res
