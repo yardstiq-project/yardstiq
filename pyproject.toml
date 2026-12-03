@@ -25,6 +25,7 @@ dependencies = [
     "qio",
     "qiskit",
     "pytest",
+    "qall"
 ]
 
 [project.scripts]
