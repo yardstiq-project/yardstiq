@@ -22,6 +22,7 @@ def push_algorithm_qall(
 
     imp += "\n"
     source = imp + algo_source
+    print(source)
     with tempfile.NamedTemporaryFile(
         mode="w+", delete=True, suffix=".py", dir=folder
     ) as file:

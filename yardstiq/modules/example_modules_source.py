@@ -1,5 +1,7 @@
 from yardstiq.sdk.module import module
-
+import qall
+import qiskit
+from qiskit import QuantumCircuit
 
 @module(tags=["dense"], qall_args={"requirements": ["numpy"]}, local=True)
 def create_matrix(dataset):
@@ -97,15 +99,7 @@ def data_loading(n: int | None, densite=0.5):
     },
     local=True,
 )
-def run_circuit(circuit):
-    from qiskit.primitives import BackendSamplerV2
-    from qiskit_aer import AerSimulator
-    from qiskit import transpile
+def run_circuit(circuit : qiskit.QuantumCircuit):
+    res = qall.sample(circuit, 30)
+    return res
 
-    sampler = BackendSamplerV2(backend=AerSimulator())
-    transpiled_circuit = transpile(circuit, backend=AerSimulator())
-    job = sampler.run([transpiled_circuit])
-    result = job.result()
-
-    counts = result[0].data.meas.get_counts()
-    return counts

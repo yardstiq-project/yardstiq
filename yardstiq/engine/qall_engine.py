@@ -198,7 +198,7 @@ class Qall(Engine):
             artifact_hash = push_artifact({"args" : (workflow.instance.dataset,), "kwargs" : {}})
         except Exception as e:
             print(f"Warning: Tried create {workflow.instance.dataset} as an artifact. Fail reason : {e}")
-        
+
         res = run(
             entrypoint_hash=algorithm.hash,
             allowed_qpus=[resource.name],
