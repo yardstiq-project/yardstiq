@@ -10,14 +10,15 @@ from qall.registry import BlockRegistry
 from qall.core.artifact import deserialize_local_artifact
 from qall.core.daemon import push_artifact
 from qall.core.workflow_run import WorkflowRunStatus
+
 from rich.console import Console
 from rich.panel import Panel
 from rich.table import Table
+
 from yardstiq.core.create_source import create_source
-from yardstiq.core.resources import WorkflowProviderClient, log_to_provider
+from yardstiq.core.resource import WorkflowProviderClient, log_to_provider
 from yardstiq.object import Algorithm, Engine
 from yardstiq.object.workflow import WorkflowInfo, WorkflowRun
-from yardstiq.registry import algorithm_database
 
 DISK = BlockRegistry()
 LOCAL_RESOURCES = LocalWorkflowProviderClient()
@@ -42,7 +43,7 @@ def debug_print(msg: str, debug: bool, style: str = "dim cyan") -> None:
         CONSOLE.print(f"[{style}][DEBUG][/{style}] {msg}")
 
 
-class Qall(Engine):
+class QallEngine(Engine):
     name: str = "qall"
 
     @classmethod

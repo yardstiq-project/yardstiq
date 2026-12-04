@@ -1,45 +1,42 @@
-from typing import Callable
+from functools import wraps
+from typing import Any, Callable
 
-from yardstiq.object import Algorithm
-from yardstiq.object import Module
-from yardstiq.registry import register_algorithm
+from yardstiq.object import Algorithm, Module
 
 
-def algorithm(problem: str, version: str = None, qall_args: dict = {},):
-    """Algorithm decorator to register an algorithm in the AlgorithmRegistry.
+def algorithm(problem: str, version: str, **metadata: Any) -> Callable[[Callable[..., list[Module]]], Algorithm]:
+    """Decorator to wrap a function as a Yardstiq Algorithm.
 
     Args:
-        problem (str, optional): The problem the algorithm solves. Defaults to the function's name.
-        version (str, optional): The version of the algorithm. Defaults to None.
+        problem: The problem category the algorithm solves.
+        version: Non-empty version string for the algorithm.
+        **metadata: Optional extra metadata attached to the Algorithm object.
     """
+    if not isinstance(version, str) or not version.strip():
+        raise TypeError("Algorithm must provide a non-empty version string.")
 
-    if version is None or not isinstance(version, str):
-        raise TypeError(f"Algorithm must provide a version string.")
-
-    qall_args = qall_args or {}
-
-    def decorator_algorithm(func: Callable):
-
-        def wrapper(*args, **kwargs) -> list[Module]:
-            result = func(*args, **kwargs)
+    def decorator_algorithm(func: Callable[..., list[Module]]) -> Algorithm:
+        @wraps(func)
+        def wrapper(*args: Any, **call_kwargs: Any) -> list[Module]:
+            result = func(*args, **call_kwargs)
             if not isinstance(result, list) or not all(
                 isinstance(item, Module) for item in result
             ):
                 raise TypeError(
-                    f"Algorithm '{func.__name__}' must return a list containing modules, but returned: {type(result).__name__}"
+                    f"Algorithm '{func.__name__}' must return a list containing Module instances, "
+                    f"but returned: {type(result).__name__}"
                 )
             return result
 
-        name = ":".join([problem, func.__name__, version])
-        version_ = func.__name__ + ":" + version
-        algorithm_object = Algorithm(
+        name = f"{problem}:{func.__name__}:{version}"
+        version_ = f"{func.__name__}:{version}"
+        return Algorithm(
             name=name,
             problem=problem,
             version=version_,
             func=wrapper,
-            qall_args=qall_args
+            hash=None,
+            kwargs=metadata, 
         )
-        register_algorithm(algorithm_object)
-        return algorithm_object
 
     return decorator_algorithm

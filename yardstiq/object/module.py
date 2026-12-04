@@ -1,23 +1,28 @@
-from typing import Callable
 from dataclasses import dataclass, field
-from typing import Optional
+import inspect
+from typing import Any, Callable, Optional
 
 
 @dataclass(frozen=True)
 class Module:
-    """Module is a wrapper for a function. A module is a callable that contains at least preprocess and postprocess methods and an initialization method.
-    Each process is dispatch on a specific resource such as CPU, GPU or QPU
-    """
+    """Wrapper for a callable step dispatched on a specific resource (CPU, GPU, or QPU)."""
 
     name: str
-    function: Callable
+    func: Callable[..., Any]
     version: str
-    local: bool = False
-    path: Optional[str] = None
     tags: list[str] = field(default_factory=list)
-    qall_args: dict = field(default_factory=dict)
-    id: str = "Not registered"
-    hash: str = None
+    id: Optional[str] = None
+    hash: Optional[str] = None
+    kwargs: dict[str, Any] = field(default_factory=dict)
 
-    def __call__(self, *args, **kwargs):
-        return self.function(*args, **kwargs)
+    @property
+    def function(self) -> Callable[..., Any]:
+        """Backwards-compatible alias for `func`."""
+        return self.func
+
+    @property
+    def path(self) -> Optional[str]:
+        return inspect.getsourcefile(self.func)
+
+    def __call__(self, *args: Any, **call_kwargs: Any) -> Any:
+        return self.func(*args, **call_kwargs)

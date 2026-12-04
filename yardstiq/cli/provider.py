@@ -1,9 +1,10 @@
-import typer
+from typing import Optional
 import qall
+import typer
 
 from yardstiq.core.provider import login_provider_ys, logout_provider_ys
-from .utils import parse_extra_args
-from typing import Optional
+
+from .utils import console, err_console, parse_extra_args
 
 provider_cli = typer.Typer(
     name="provider",
@@ -13,10 +14,11 @@ provider_cli = typer.Typer(
 
 
 @provider_cli.command(
-    "login", context_settings={"allow_extra_args": True, "ignore_unknown_options": True}
+    "login",
+    context_settings={"allow_extra_args": True, "ignore_unknown_options": True},
 )
 def login(
-    ctx: typer.Context,  # Typer Context is mandatory to capture extra unkown arguments
+    ctx: typer.Context,
     provider_name: str = typer.Argument(
         ...,
         help="Name of the cloud provider (e.g., scaleway, braket, qbraid, azure...).",
@@ -28,66 +30,86 @@ def login(
         help="Domain URI of the content-addressed registry server.",
     ),
 ):
-    """
-    Authenticate against a provider and optionally a Qall registry.
+    """Authenticate against a provider and optionally a Qall registry.
+
     Examples:
         ys provider login scaleway --project-id=XYZ --secret-key=ABC
-        or
-        ys provider login scaleway
-        This will prompt for the required credentials interactively.
+        ys provider login scaleway  (prompts for required credentials interactively)
     """
     creds = parse_extra_args(ctx.args)
 
     try:
         client = qall.core.get_provider_client_by_name(provider_name)
     except Exception as e:
-        typer.echo(f"Error : {e}", err=True)
+        err_console.print(f"[bold red]Error:[/bold red] {e}")
         raise typer.Exit(code=1)
 
-    fields = client.get_credential_fields()
+    fields = client.get_credential_fields() or []
 
-    if fields and len(fields) > 0:
+    if fields:
         for field in fields:
             key_name = field["name"]
-
-            if key_name not in creds or not creds[key_name]:
+            if not creds.get(key_name):
                 creds[key_name] = typer.prompt(
                     field["prompt"],
                     hide_input=field.get("hide_input", False),
                 )
-
-    if not creds:
-        typer.echo(
-            "Warning: No credentials flags passed (e.g. --api-key=XYZ).",
-            err=True,
+    elif not creds:
+        err_console.print(
+            "[bold yellow]Warning:[/bold yellow] No credential flags passed (e.g., --api-key=XYZ)."
         )
 
     try:
-        if qall.core.login_provider(provider_name=provider_name, credentials=creds):
-            qall.core.init_config(
-                provider_name=provider_name,
-                erase_exists=False,
-                generate_default_config=True,
+        authenticated = qall.core.login_provider(
+            provider_name=provider_name, credentials=creds
+        )
+        if not authenticated:
+            err_console.print(
+                f"[bold red]Error:[/bold red] Failed to authenticate on [bold cyan]{provider_name}[/bold cyan]."
             )
-        typer.echo(f" Successfully authenticated on {provider_name}.")
+            raise typer.Exit(code=1)
+
+        qall.core.init_config(
+            provider_name=provider_name,
+            erase_exists=False,
+            generate_default_config=True,
+        )
+        login_provider_ys(provider_name, creds)
+
+        console.print(
+            f"[bold green]✔[/bold green] Successfully authenticated on [bold cyan]{provider_name}[/bold cyan]."
+        )
+    except typer.Exit:
+        raise
     except Exception as e:
-        typer.echo(f" Failed to login to {provider_name} : {e}", err=True)
+        err_console.print(
+            f"[bold red]Error:[/bold red] Failed to login to [bold cyan]{provider_name}[/bold cyan]: {e}"
+        )
         raise typer.Exit(code=1)
 
     if registry_domain:
         try:
-            qall.core.login_registry(registry_domain=registry_domain, credentials=creds)
-            typer.echo(f" Successfully authenticated on {registry_domain}.")
+            qall.core.login_registry(
+                registry_domain=registry_domain, credentials=creds
+            )
+            console.print(
+                f"[bold green]✔[/bold green] Successfully authenticated on [bold cyan]{registry_domain}[/bold cyan]."
+            )
         except Exception as e:
-            typer.echo(f" Failed to login to {registry_domain} : {e}", err=True)
+            err_console.print(
+                f"[bold red]Error:[/bold red] Failed to login to [bold cyan]{registry_domain}[/bold cyan]: {e}"
+            )
             raise typer.Exit(code=1)
 
 
 @provider_cli.command("logout")
 def logout():
+    """Log out from the currently active compute provider."""
     old_provider = logout_provider_ys()
 
     if old_provider:
-        typer.echo(f"Dropped provider credentials successfully from {old_provider}")
+        console.print(
+            f"[bold green]✔[/bold green] Dropped provider credentials successfully from [bold cyan]{old_provider}[/bold cyan]."
+        )
     else:
-        typer.echo(f"Already logout")
+        console.print("[yellow]Already logged out.[/yellow]")

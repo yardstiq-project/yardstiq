@@ -1,126 +1,129 @@
-import typer
-import os
-import importlib
+import importlib.util
+import inspect
+import shlex
 import sys
-from qall.core.registry import WorkflowSpec
-from qall.object.resource import QpuSpec
+from pathlib import Path
+from types import ModuleType
+from typing import Optional, TypeVar
 
-from rich.console import Console, RenderableType, Group
+import typer
+from qall.object.resource import Resource, ResourceAvailability
+from rich import box
+from rich.columns import Columns
+from rich.console import Console, Group, RenderableType
 from rich.panel import Panel
 from rich.table import Table
-from rich.columns import Columns
-from rich.text import Text
-from io import StringIO
-from rich import box
 
-from yardstiq.object.config import Config
-from yardstiq.object import Algorithm, Module
-from yardstiq.registry import algorithm_database, module_database
 from yardstiq.database.data_base import get_algorithm, get_module
 from yardstiq.engine.qall_engine import collect_constraints
+from yardstiq.object import Algorithm, Module
+from yardstiq.object.config import Config
 
-from typing import Optional
-from qall.object.resource import Resource, ResourceAvailability
+T = TypeVar("T", Module, Algorithm)
+
+console = Console()
+err_console = Console(stderr=True)
+
+MODALITY_STYLES = {
+    "gate_based": "cyan",
+    "linear_optic": "bright_magenta",
+    "analog": "dark_orange",
+}
 
 
 def create_config(raw: Optional[str], qpu: str) -> Config:
-    """Function to parse config text into Config structure"""
-    if raw == None:
+    """Parse config text into a Config structure."""
+    if raw is None:
         return Config(hardware=qpu)
 
-    lst = raw.split()
-    if len(lst) % 2 != 0:
-        raise typer.BadParameter("missing a key or a value in config")
+    tokens = shlex.split(raw)
+    parsed_config: dict[str, str] = {}
+    i = 0
 
-    parsed_config = {}
-
-    for i in range(0, len(lst) - 1, 2):
-        if i + 1 < len(lst):
-            key = lst[i]
-            value = lst[i + 1]
+    while i < len(tokens):
+        token = tokens[i]
+        if "=" in token:
+            key, value = token.split("=", 1)
             parsed_config[key] = value
+            i += 1
+        elif i + 1 < len(tokens):
+            parsed_config[token] = tokens[i + 1]
+            i += 2
+        else:
+            raise typer.BadParameter(f"Missing a value for config key '{token}'")
+
     parsed_config["hardware"] = qpu
     return Config.from_dict(parsed_config)
 
 
-def debug_print(msg: str, debug: bool):
-    """Function to print debug message if debug is True"""
+def debug_print(msg: str, debug: bool) -> None:
+    """Print debug message if debug is True."""
     if debug:
         typer.echo(msg)
 
 
 def parse_extra_args(args: list[str]) -> dict[str, str]:
-    """
-    Parses arbitrary extra CLI option flags into a clean Python dictionary.
-    Handles '--key=value', '--key value', and standalone boolean flags.
-    Normalizes keys by removing leading dashes and replacing hyphens with underscores.
-
-    Example:
-        ['--project-id=123', '--secret-key', 'abc', '--verbose']
-        -> {'project_id': '123', 'secret_key': 'abc', 'verbose': 'true'}
-    """
-    extra_dict = {}
+    """Parse arbitrary '--key=value', '--key value', and '--flag' CLI arguments."""
+    extra_dict: dict[str, str] = {}
     i = 0
 
     while i < len(args):
         arg = args[i]
 
-        if arg.startswith("--"):
-            # Clean the prefix and prepare the key
-            clean_arg = arg.lstrip("-")
+        if arg.startswith("--") and len(arg) > 2:
+            clean_arg = arg[2:]
 
             if "=" in clean_arg:
-                # Case A: Syntax option is '--key=value'
                 key, val = clean_arg.split("=", 1)
                 extra_dict[key.replace("-", "_")] = val
                 i += 1
             else:
-                # Case B: Syntax option is '--key value' or standalone flag
                 key = clean_arg.replace("-", "_")
-
-                # Check if the next argument exists and is a value (not another flag)
-                if i + 1 < len(args) and not args[i + 1].startswith("-"):
+                if i + 1 < len(args) and not args[i + 1].startswith("--"):
                     extra_dict[key] = args[i + 1]
                     i += 2
                 else:
-                    # Fallback flag default value if standalone
                     extra_dict[key] = "true"
                     i += 1
         else:
-            # Skip invalid positions or unformatted extra strings
             i += 1
 
     return extra_dict
 
 
-def load_file(file_path: str) -> str:
-
-    module_name = os.path.splitext(os.path.basename(file_path))[0]
-    spec = importlib.util.spec_from_file_location(module_name, file_path)
+def _import_py_module(abs_path: Path) -> ModuleType:
+    module_name = f"_yardstiq_{abs_path.stem}_{abs(hash(abs_path))}"
+    spec = importlib.util.spec_from_file_location(module_name, abs_path)
     if spec is None or spec.loader is None:
-        raise ImportError(f"Unable to load file : : {file_path}")
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[module_name] = module
-    spec.loader.exec_module(module)
-    return os.path.dirname(file_path)
+        raise ImportError(f"Unable to load file: {abs_path}")
+
+    py_module = importlib.util.module_from_spec(spec)
+    sys.modules[module_name] = py_module
+    spec.loader.exec_module(py_module)
+    return py_module
 
 
-def get_import_algorithm(problem: str) -> Algorithm | None:
-    if algorithm_database[problem] == None:
-        return None
-    return algorithm_database[problem][-1]
+def _load_objects(file_path: str, target_cls: type[T]) -> list[T]:
+    abs_path = Path(file_path).resolve()
+    py_module = _import_py_module(abs_path)
+
+    items = [
+        obj
+        for _, obj in inspect.getmembers(py_module)
+        if isinstance(obj, target_cls)
+        and obj.path
+        and Path(obj.path).resolve() == abs_path
+    ]
+    items.sort(key=lambda item: item.function.__code__.co_firstlineno)
+    return items
 
 
-def get_import_modules() -> list[Module]:
-    return module_database.get_non_local()
+def load_modules(file_path: str) -> list[Module]:
+    return _load_objects(file_path, Module)
 
 
-def _render_to_str(*renderables: RenderableType, width: int = 120) -> str:
-    buf = StringIO()
-    console = Console(file=buf, force_terminal=True, width=width)
-    for item in renderables:
-        console.print(item)
-    return buf.getvalue()
+def load_algorithms(file_path: str) -> list[Algorithm]:
+    return _load_objects(file_path, Algorithm)
 
 
 def _fmt_availability(avail: ResourceAvailability) -> str:
@@ -144,13 +147,6 @@ def _fmt_dim_unknown(value: str, style: str = "") -> str:
     return f"[{style}]{value}[/]" if style else value
 
 
-MODALITY_STYLES = {
-    "gate_based": "cyan",
-    "linear_optic": "bright_magenta",
-    "analog": "dark_orange",
-}
-
-
 def _fmt_modality(modality: str) -> str:
     if modality in ("unknown", "N/A", ""):
         return f"[dim]{modality or 'N/A'}[/]"
@@ -158,7 +154,8 @@ def _fmt_modality(modality: str) -> str:
     return f"[{style}]{modality}[/]"
 
 
-def resource_str(res: Resource) -> str:
+def resource_renderable(res: Resource) -> RenderableType:
+    """Build a Rich Renderable describing a single compute resource."""
     header = (
         f"[bold cyan]{res.name}[/] [dim]({res.id})[/]\n"
         f"[dim]Provider:[/] [bold]{res.provider or 'N/A'}[/]  |  "
@@ -230,13 +227,14 @@ def resource_str(res: Resource) -> str:
 
     panels.append(price_panel)
 
-    return _render_to_str(
-        Panel(header, border_style="cyan", box=box.ROUNDED),
+    return Group(
+        Panel(header, border_style="cyan", box=box.ROUNDED, expand=False),
         Columns(panels, equal=False, expand=False),
     )
 
 
-def list_ressource_str(lst: list[Resource]) -> str:
+def list_resources_table(lst: list[Resource]) -> Table:
+    """Build a Rich Table of available compute resources."""
     table = Table(
         box=box.ROUNDED,
         border_style="cyan",
@@ -277,120 +275,77 @@ def list_ressource_str(lst: list[Resource]) -> str:
             _fmt_dim_unknown(topology),
         )
 
-    return _render_to_str(table)
+    return table
 
 
-def algorithm_info(algorithm_id: str) -> RenderableType:
+def _build_artifact_info(
+    item_id: str,
+    title: str,
+    version: str,
+    item_hash: Optional[str],
+    tags: Optional[list[str]] = None,
+) -> RenderableType:
+    constraints: dict[str, int | float] = {}
+    if item_hash:
+        collect_constraints(item_hash, constraints)
+
+    header = (
+        f"[bold cyan]{title}[/] [dim]({version})[/]\n"
+        f"[dim]ID:[/] [bold]{item_id}[/]  |  "
+        f"[dim]Hash:[/] {_fmt_dim_unknown(item_hash or 'Source (no hash)')}"
+    )
+    if tags:
+        header += f"\n[dim]Tags:[/] [magenta]{', '.join(tags)}[/]"
+
+    constraints_table = Table(show_header=False, box=None, padding=(0, 1))
+    if constraints:
+        for key, val in sorted(constraints.items()):
+            label = key.replace("_", " ").capitalize()
+            val_fmt = (
+                f"{val:,}".replace(",", " ") if isinstance(val, int) else str(val)
+            )
+            style = "bold yellow" if key.startswith("max") else "bold cyan"
+            constraints_table.add_row(f"[dim]{label} :[/]", f"[{style}]{val_fmt}[/]")
+    else:
+        constraints_table.add_row(
+            "[dim]Status :[/]", "[green]No hardware constraints[/]"
+        )
+
+    constraints_panel = Panel(
+        constraints_table,
+        title="[bold yellow]Hardware Constraints[/]",
+        border_style="yellow",
+        box=box.ROUNDED,
+        expand=False,
+    )
+
+    return Group(
+        Panel(header, border_style="cyan", box=box.ROUNDED, expand=False),
+        constraints_panel,
+    )
+
+
+def algorithm_info(algorithm_id: str) -> Optional[RenderableType]:
     data = get_algorithm(algorithm_id)
     if not data:
-        return Panel(
-            f"[bold red]Algorithm '{algorithm_id}' not found.[/]",
-            border_style="red",
-            box=box.ROUNDED,
-            expand=False,
+        return None
+
+    return Group(
+        *(
+            _build_artifact_info(algo_id, problem, version, algo_hash)
+            for algo_id, problem, version, algo_hash in data
         )
-
-    renderables: list[RenderableType] = []
-
-    for algo_id, problem, version, algo_hash in data:
-        constraints: dict[str, int | float] = {}
-        if algo_hash:
-            collect_constraints(algo_hash, constraints)
-
-        header = (
-            f"[bold cyan]{problem}[/] [dim]({version})[/]\n"
-            f"[dim]ID:[/] [bold]{algo_id}[/]  |  "
-            f"[dim]Hash:[/] {_fmt_dim_unknown(algo_hash or 'Source (no hash)')}"
-        )
-
-        constraints_table = Table(show_header=False, box=None, padding=(0, 1))
-        if constraints:
-            for key, val in sorted(constraints.items()):
-                label = key.replace("_", " ").capitalize()
-                val_fmt = (
-                    f"{val:,}".replace(",", " ") if isinstance(val, int) else str(val)
-                )
-
-                style = "bold yellow" if key.startswith("max") else "bold cyan"
-                constraints_table.add_row(
-                    f"[dim]{label} :[/]", f"[{style}]{val_fmt}[/]"
-                )
-        else:
-            constraints_table.add_row(
-                "[dim]Status :[/]", "[green]No hardware constraints[/]"
-            )
-
-        constraints_panel = Panel(
-            constraints_table,
-            title="[bold yellow]Hardware Constraints[/]",
-            border_style="yellow",
-            box=box.ROUNDED,
-            expand=False,
-        )
-
-        renderables.append(
-            Group(
-                Panel(header, border_style="cyan", box=box.ROUNDED, expand=False),
-                constraints_panel,
-            )
-        )
-
-    return Group(*renderables)
+    )
 
 
-def module_info(module_id: str) -> RenderableType:
+def module_info(module_id: str) -> Optional[RenderableType]:
     data = get_module(module_id)
     if not data:
-        return Panel(
-            f"[bold red]Module '{module_id}' not found.[/]",
-            border_style="red",
-            box=box.ROUNDED,
-            expand=False,
+        return None
+
+    return Group(
+        *(
+            _build_artifact_info(mod_id, name, version, mod_hash, tags=tags)
+            for mod_id, name, version, mod_hash, tags in data
         )
-
-    renderables: list[RenderableType] = []
-
-    for mod_id, name, version, mod_hash, tags in data:
-        constraints: dict[str, int | float] = {}
-        if mod_hash:
-            collect_constraints(mod_hash, constraints)
-
-        header = (
-            f"[bold cyan]{name}[/] [dim]({version})[/]\n"
-            f"[dim]ID:[/] [bold]{mod_id}[/]  |  "
-            f"[dim]Hash:[/] {_fmt_dim_unknown(mod_hash or 'Source (no hash)')}"
-        )
-
-        constraints_table = Table(show_header=False, box=None, padding=(0, 1))
-        if constraints:
-            for key, val in sorted(constraints.items()):
-                label = key.replace("_", " ").capitalize()
-                val_fmt = (
-                    f"{val:,}".replace(",", " ") if isinstance(val, int) else str(val)
-                )
-
-                style = "bold yellow" if key.startswith("max") else "bold cyan"
-                constraints_table.add_row(
-                    f"[dim]{label} :[/]", f"[{style}]{val_fmt}[/]"
-                )
-        else:
-            constraints_table.add_row(
-                "[dim]Status :[/]", "[green]No hardware constraints[/]"
-            )
-
-        constraints_panel = Panel(
-            constraints_table,
-            title="[bold yellow]Hardware Constraints[/]",
-            border_style="yellow",
-            box=box.ROUNDED,
-            expand=False,
-        )
-
-        renderables.append(
-            Group(
-                Panel(header, border_style="cyan", box=box.ROUNDED, expand=False),
-                constraints_panel,
-            )
-        )
-
-    return Group(*renderables)
+    )

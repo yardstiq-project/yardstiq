@@ -1,11 +1,36 @@
 import json
-import sqlite3
 import uuid
 from yardstiq.object import Algorithm, Module
-from . import cursor
+from .utils import _algorithm, _module, create_algorithm_dict, create_module_dict
+import sqlite3
 
+LOCAL_DB = "local_ys.db"
 
-def register_algorithm(algorithm: Algorithm, hash_value: str) -> str | None:
+inst = sqlite3.connect(LOCAL_DB)
+cursor = inst.cursor()
+
+cursor.execute("""
+CREATE TABLE IF NOT EXISTS algorithms (
+    uuid TEXT PRIMARY KEY,
+    problem TEXT NOT NULL,
+    version TEXT NOT NULL,
+    hash TEXT NOT NULL
+)
+""")
+
+cursor.execute("""
+CREATE TABLE IF NOT EXISTS modules (
+    uuid TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    version TEXT NOT NULL,
+    hash TEXT NOT NULL,
+    tags TEXT NOT NULL
+)
+""")
+
+inst.commit()
+
+def add_algorithm(algorithm: Algorithm, hash_value: str) -> str | None:
     if algorithm_hash_exists(hash_value):
         return None
 
@@ -18,9 +43,10 @@ def register_algorithm(algorithm: Algorithm, hash_value: str) -> str | None:
     return algo_uuid
 
 
-def register_module(module: Module, hash_value: str) -> str | None:
+def add_module(module: Module, hash_value: str) -> str | None:
     if module_hash_exists(hash_value):
         return None
+
     tags = json.dumps(module.tags)
     module_uuid = str(uuid.uuid4())
     cursor.execute(
@@ -31,70 +57,97 @@ def register_module(module: Module, hash_value: str) -> str | None:
     return module_uuid
 
 
-def clear_algorithm():
+def clear_algorithm() -> None:
     cursor.execute("DELETE FROM algorithms")
     cursor.connection.commit()
 
 
-def clear_module():
+def clear_module() -> None:
     cursor.execute("DELETE FROM modules")
     cursor.connection.commit()
 
 
 def delete_module(module_uuid: str) -> bool:
-    matches = get_module(module_uuid)
-    if len(matches) == 0:
+    grouped = list_module_uuid(module_uuid)
+    matches = [mod for mods in grouped.values() for mod in mods]
+    if not matches:
         raise LookupError(f"No module found matching UUID '{module_uuid}'.")
     if len(matches) > 1:
         raise ValueError(
             f"Ambiguous UUID '{module_uuid}': {len(matches)} modules match this prefix."
         )
 
-    full_uuid = matches[0][0]
-    cursor.execute("DELETE FROM modules WHERE uuid = ?", (full_uuid,))
+    cursor.execute("DELETE FROM modules WHERE uuid = ?", (matches[0].id,))
     cursor.connection.commit()
     return cursor.rowcount > 0
 
 
-def delete_algorithm(algo_uuid: str) -> bool:
-    matches = get_algorithm(algo_uuid)
-    if len(matches) == 0:
-        raise LookupError(f"No algorithm found matching UUID '{algo_uuid}'.")
+def delete_algorithm(algorithm_uuid: str) -> bool:
+    grouped = list_algorithm_uuid(algorithm_uuid)
+    matches = [algo for algos in grouped.values() for algo in algos]
+    if not matches:
+        raise LookupError(f"No algorithm found matching UUID '{algorithm_uuid}'.")
     if len(matches) > 1:
         raise ValueError(
-            f"Ambiguous UUID '{algo_uuid}': {len(matches)} algorithms match this prefix."
+            f"Ambiguous UUID '{algorithm_uuid}': {len(matches)} algorithms match this prefix."
         )
 
-    full_uuid = matches[0][0]
-    cursor.execute("DELETE FROM algorithms WHERE uuid = ?", (full_uuid,))
+    cursor.execute("DELETE FROM algorithms WHERE uuid = ?", (matches[0].id,))
     cursor.connection.commit()
     return cursor.rowcount > 0
 
 
-def get_algorithm(algo_uuid: str) -> list[tuple]:
+def list_algorithm_uuid(algorithm_uuid: str) -> dict[str, list[Algorithm]]:
     cursor.execute(
         "SELECT uuid, problem, version, hash FROM algorithms WHERE uuid LIKE ?",
-        (f"{algo_uuid}%",),
+        (f"{algorithm_uuid}%",),
     )
-    return cursor.fetchall()
+    return create_algorithm_dict(cursor.fetchall())
 
 
-def get_algorithms() -> list[tuple]:
-    cursor.execute("SELECT uuid, problem, version, hash FROM algorithms")
-    return cursor.fetchall()
-
-
-def get_modules() -> list[tuple]:
-    cursor.execute("SELECT uuid, name, version, hash, tags FROM modules")
-    return cursor.fetchall()
-
-
-def get_module(module_uuid: str) -> list[tuple]:
+def list_module_uuid(module_uuid: str) -> dict[str, list[Module]]:
     cursor.execute(
         "SELECT uuid, name, version, hash, tags FROM modules WHERE uuid LIKE ?",
         (f"{module_uuid}%",),
     )
-    return cursor.fetchall()
+    return create_module_dict(cursor.fetchall())
+
+
+def list_algorithms() -> dict[str, list[Algorithm]]:
+    cursor.execute("SELECT uuid, problem, version, hash FROM algorithms")
+    return create_algorithm_dict(cursor.fetchall())
+
+
+def list_modules() -> dict[str, list[Module]]:
+    cursor.execute("SELECT uuid, name, version, hash, tags FROM modules")
+    return create_module_dict(cursor.fetchall())
+
+
+def get_algorithms_by_problem(problem: str) -> list[Algorithm]:
+    """Récupère toutes les versions d'algorithmes correspondant exactement au problème."""
+    cursor.execute(
+        "SELECT uuid, problem, version, hash FROM algorithms WHERE problem = ?",
+        (problem,),
+    )
+    return [_algorithm(row) for row in cursor.fetchall()]
+
+
+def get_module(module_uuid: str) -> Module | None:
+    cursor.execute(
+        "SELECT uuid, name, version, hash, tags FROM modules WHERE uuid = ?",
+        (module_uuid,),
+    )
+    row = cursor.fetchone()
+    return _module(row) if row else None
+
+
+def get_algorithm(algorithm_uuid: str) -> Algorithm | None:
+    cursor.execute(
+        "SELECT uuid, problem, version, hash FROM algorithms WHERE uuid = ?",
+        (algorithm_uuid,),
+    )
+    row = cursor.fetchone()
+    return _algorithm(row) if row else None
 
 
 def algorithm_hash_exists(hash_value: str) -> bool:

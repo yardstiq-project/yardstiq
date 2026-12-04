@@ -45,7 +45,7 @@ class ModuleRegistry:
 
         raise KeyError(f"Module '{name}' with version '{version}' is not registered.")
 
-    def get_modules(cls) -> dict[str, list[Module]]:
+    def list_modules(cls) -> dict[str, list[Module]]:
         """Get all registered modules."""
         return cls._modules
 
@@ -73,9 +73,3 @@ class ModuleRegistry:
         cls._modules = {}
 
 
-module_database: ModuleRegistry = ModuleRegistry()
-
-
-def register_module(module: Module) -> bool:
-    module_database.register_module(module)
-    return True

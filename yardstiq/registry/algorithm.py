@@ -52,17 +52,9 @@ class AlgorithmRegistry:
     def __getitem__(cls, problem) -> list[Algorithm]:
         return cls.get_algorithm(problem)
 
-    def get_algorithms(cls) -> dict[str, list[Algorithm]]:
+    def list_algorithms(cls) -> dict[str, list[Algorithm]]:
         """Get all registered algorithms."""
         return cls._algorithms
 
     def clear(cls):
         cls._algorithms = {}
-
-
-algorithm_database: AlgorithmRegistry = AlgorithmRegistry()
-
-
-def register_algorithm(algorithm: Algorithm) -> bool:
-    algorithm_database.register_algorithm(algorithm)
-    return True

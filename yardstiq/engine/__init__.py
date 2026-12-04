@@ -1,6 +1,6 @@
 import importlib
 import pkgutil
-from .qall_engine import Qall
+from .qall_engine import QallEngine
 
 
 def load_all_engines():

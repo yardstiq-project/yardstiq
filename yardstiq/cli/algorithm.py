@@ -1,74 +1,97 @@
+from pathlib import Path
 import typer
-from rich.console import Console
-from rich.panel import Panel
+from rich import box
 from rich.table import Table
 
-from rich import box
-
 from yardstiq.database.data_base import (
+    add_algorithm,
     clear_algorithm,
     delete_algorithm,
-    register_algorithm,
+    list_algorithms,
 )
-from yardstiq.registry import algorithm_database
 from yardstiq.registry.push_qall import push_algorithm_qall
 
-from .utils import algorithm_info, get_import_algorithm, load_file
+from .utils import algorithm_info, console, err_console, load_algorithms
 
 algo_cli = typer.Typer(
     name="algorithm", help="Yardstiq's algorithm CLI", no_args_is_help=True
 )
 
-console = Console()
-err_console = Console(stderr=True)
-
 
 @algo_cli.command("add")
 def algorithm_add(
     problem: str = typer.Argument(..., help="Name of the problem to import"),
-    path: str = typer.Argument(..., help="Path to the file containing the problem"),
+    path: Path = typer.Argument(
+        ...,
+        exists=True,
+        file_okay=True,
+        dir_okay=False,
+        readable=True,
+        resolve_path=True,
+        help="Path to the file containing the algorithm(s)",
+    ),
     requirement: list[str] = typer.Option(
-        [], "--requirement", "-r", help="Dependencies needed to execute module(s)"
+        [], "--requirement", "-r", help="Dependencies needed to execute algorithm(s)"
     ),
 ):
-    """Import algorithms to YS"""
+    """Import one or more algorithms to Yardstiq."""
     try:
-        folder = load_file(path)
+        lst_algorithms = load_algorithms(str(path))
     except Exception as e:
         err_console.print(f"[bold red]Error:[/bold red] {e}")
         raise typer.Exit(code=1)
 
-    algorithm = get_import_algorithm(problem)
-    if not algorithm:
+    if not lst_algorithms:
         err_console.print(
-            f"[bold red]Error:[/bold red] No algorithms found under problem [cyan]{problem}[/cyan]"
+            f"[bold red]Error:[/bold red] No algorithms found in [cyan]{path}[/cyan]"
         )
         raise typer.Exit(code=1)
 
-    with console.status(
-        f"[cyan]Pushing [bold]{algorithm.name}[/bold] to Qall registry...[/cyan]"
-    ):
-        algo_hash = push_algorithm_qall(folder, algorithm, requirement)
+    folder = str(path.parent)
+    had_errors = False
 
-    if register_algorithm(algorithm, algo_hash) is None:
-        err_console.print(
-            f"[bold red]Error:[/bold red] Algorithm [bold cyan]{algorithm.name}[/bold cyan] is already registered "
+    for algorithm in lst_algorithms:
+        if getattr(algorithm, "problem", None) is None:
+            algorithm.problem = problem
+
+        try:
+            with console.status(
+                f"[cyan]Pushing [bold]{algorithm.name}[/bold] to Qall registry...[/cyan]"
+            ):
+                algo_hash = push_algorithm_qall(folder, algorithm, requirement)
+        except Exception as e:
+            err_console.print(
+                f"[bold red]Error:[/bold red] Failed to push [bold cyan]{algorithm.name}[/bold cyan]: {e}"
+            )
+            had_errors = True
+            continue
+
+        if add_algorithm(algorithm, algo_hash) is None:
+            err_console.print(
+                f"[bold red]Error:[/bold red] Algorithm [bold cyan]{algorithm.name}[/bold cyan] is already registered "
+                f"([dim]{algo_hash}[/dim])"
+            )
+            had_errors = True
+            continue
+
+        console.print(
+            f"[bold green]✔[/bold green] Successfully added [bold cyan]{algorithm.name}[/bold cyan] to local database "
             f"([dim]{algo_hash}[/dim])"
         )
-        raise typer.Exit(code=1)
 
-    console.print(
-        f"[bold green]✔[/bold green] Successfully added [bold cyan]{algorithm.name}[/bold cyan] to local database "
-        f"([dim]{algo_hash}[/dim])"
-    )
+    if had_errors:
+        raise typer.Exit(code=1)
 
 
 @algo_cli.command("ls")
 def list_algo():
-    """List all algorithms registered in Yardstiq"""
-    lst = algorithm_database.get_algorithms()
+    """List all algorithms registered in Yardstiq."""
+    lst = list_algorithms()
+    non_empty_groups = [
+        (problem, algos) for problem, algos in (lst or {}).items() if algos
+    ]
 
-    if not lst or all(not algos for algos in lst.values()):
+    if not non_empty_groups:
         console.print("[yellow]No algorithms registered in Yardstiq.[/yellow]")
         return
 
@@ -85,28 +108,44 @@ def list_algo():
     table.add_column("Name", style="bold white")
     table.add_column("Hash", style="dim")
 
-    for problem, algorithms in lst.items():
+    for group_idx, (problem, algorithms) in enumerate(non_empty_groups):
+        if group_idx > 0:
+            table.add_section()
+
         for idx, algorithm in enumerate(algorithms):
             problem_label = problem if idx == 0 else ""
-            hash_display = algorithm.hash or "[italic yellow]not pushed[/italic yellow]"
-            if algorithm.id != "Not registered":
-                id_display = algorithm.id[:8]
+            hash_display = (
+                getattr(algorithm, "hash", None)
+                or "[italic yellow]not pushed[/italic yellow]"
+            )
+            algo_id = getattr(algorithm, "id", None)
+            if algo_id and algo_id != "Not registered":
+                id_display = str(algo_id)[:8]
             else:
-                id_display = algorithm.id
+                id_display = "Not registered"
+
             table.add_row(
                 problem_label,
                 id_display,
                 algorithm.name,
                 hash_display,
             )
-        table.add_section()
 
     console.print(table)
 
 
 @algo_cli.command("clear")
-def clear_algos():
-    """Clear all algorithms registered in Yardstiq"""
+def clear_algos(
+    yes: bool = typer.Option(
+        False, "--yes", "-y", help="Skip confirmation prompt"
+    ),
+):
+    """Clear all algorithms registered in Yardstiq."""
+    if not yes:
+        typer.confirm(
+            "This will clear all registered algorithms. Continue?",
+            abort=True,
+        )
     clear_algorithm()
     console.print(
         "[bold green]✔[/bold green] All registered algorithms have been cleared."
@@ -117,7 +156,7 @@ def clear_algos():
 def delete_algorithm_(
     id: str = typer.Argument(..., help="ID or name of the algorithm to delete"),
 ):
-    """Clear specific algorithm registered in Yardstiq"""
+    """Delete a specific algorithm registered in Yardstiq."""
     try:
         res = delete_algorithm(id)
     except Exception as e:
@@ -139,5 +178,17 @@ def delete_algorithm_(
 def info_algorithm(
     id: str = typer.Argument(..., help="ID or name of the algorithm to inspect"),
 ):
-    """Print algorithm specific information"""
-    console.print(algorithm_info(id))
+    """Print algorithm-specific information."""
+    try:
+        info = algorithm_info(id)
+    except Exception as e:
+        err_console.print(f"[bold red]Error:[/bold red] {e}")
+        raise typer.Exit(code=1)
+
+    if not info:
+        err_console.print(
+            f"[bold yellow]Warning:[/bold yellow] Algorithm [cyan]{id}[/cyan] not found."
+        )
+        raise typer.Exit(code=1)
+
+    console.print(info)

@@ -1,5 +1,5 @@
 from yardstiq.object.workflow import WorkflowInfo, WorkflowRun
-from yardstiq.engine import Qall
+from yardstiq.engine import QallEngine
 
 
 def create_workflowrun(
@@ -7,4 +7,4 @@ def create_workflowrun(
 ) -> WorkflowRun | None:
     """Function that take a workflow and uses a engine to run it."""
 
-    return Qall.run_workflowinfo(workflow_info, debug)
+    return QallEngine.run_workflowinfo(workflow_info, debug)
