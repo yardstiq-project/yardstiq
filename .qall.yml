@@ -1,6 +1,6 @@
 profiles:
-  default:
-    provider: local
+  scaleway-config:
+    provider: scaleway
     match_strategy: cheapest
     allowed:
       qpu:

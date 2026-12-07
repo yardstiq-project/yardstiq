@@ -16,17 +16,16 @@ def module(
         tags (list[str], optional): A list of tags associated with the module. Defaults to None.
     """
     tags = tags or []
-
-
     def decorator_module(func: Callable):
         module_name = name if name else func.__name__
         module = Module(
-            module_name,
-            func,
-            version,
-            tags,
-            None,
-            kwargs,
+            name=module_name,
+            function=func,
+            version=version,
+            tags=tags,
+            id=None,
+            hash=None,
+            kwargs=kwargs,
         )
 
         return module

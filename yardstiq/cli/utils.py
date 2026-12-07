@@ -14,7 +14,7 @@ from rich.console import Console, Group, RenderableType
 from rich.panel import Panel
 from rich.table import Table
 
-from yardstiq.database.data_base import get_algorithm, get_module
+from yardstiq.database.data_base import get_algorithm, get_module, list_algorithm_uuid, list_module_uuid
 from yardstiq.engine.qall_engine import collect_constraints
 from yardstiq.object import Algorithm, Module
 from yardstiq.object.config import Config
@@ -130,6 +130,10 @@ def _fmt_availability(avail: ResourceAvailability) -> str:
     val = avail.value
     if avail == ResourceAvailability.available:
         return f"[bold green]{val}[/]"
+    if avail == ResourceAvailability.unavailable:
+        return f"[bold red]{val}[/]"
+    if avail == ResourceAvailability.maintenance:
+        return f"[bold yellow]{val}[/]"
     return f"[dim]{val}[/]"
 
 
@@ -248,9 +252,7 @@ def list_resources_table(lst: list[Resource]) -> Table:
     table.add_column("MODALITY")
     table.add_column("TOPOLOGY")
 
-    available_resources = [
-        r for r in lst if r.availability == ResourceAvailability.available
-    ]
+    available_resources = lst
     available_resources.sort(key=lambda r: (r.qpu.type.value if r.qpu else "", r.name))
 
     last_type = None
@@ -282,17 +284,17 @@ def _build_artifact_info(
     item_id: str,
     title: str,
     version: str,
-    item_hash: Optional[str],
+    hash: Optional[str],
     tags: Optional[list[str]] = None,
 ) -> RenderableType:
     constraints: dict[str, int | float] = {}
-    if item_hash:
-        collect_constraints(item_hash, constraints)
+    if hash:
+        collect_constraints(hash, constraints)
 
     header = (
         f"[bold cyan]{title}[/] [dim]({version})[/]\n"
         f"[dim]ID:[/] [bold]{item_id}[/]  |  "
-        f"[dim]Hash:[/] {_fmt_dim_unknown(item_hash or 'Source (no hash)')}"
+        f"[dim]Hash:[/] {_fmt_dim_unknown(hash or 'Source (no hash)')}"
     )
     if tags:
         header += f"\n[dim]Tags:[/] [magenta]{', '.join(tags)}[/]"
@@ -326,26 +328,41 @@ def _build_artifact_info(
 
 
 def algorithm_info(algorithm_id: str) -> Optional[RenderableType]:
-    data = get_algorithm(algorithm_id)
+    data = list_algorithm_uuid(algorithm_id)
     if not data:
         return None
 
+    render = []
+    for _, algorithms in data.items():
+        for algorithm in algorithms:
+            render.append(_build_artifact_info(
+                algorithm.id, 
+                algorithm.name,
+                algorithm.version, 
+                algorithm.hash, 
+                None
+                ))
     return Group(
-        *(
-            _build_artifact_info(algo_id, problem, version, algo_hash)
-            for algo_id, problem, version, algo_hash in data
-        )
+        *render
     )
 
 
 def module_info(module_id: str) -> Optional[RenderableType]:
-    data = get_module(module_id)
+    data = list_module_uuid(module_id)
     if not data:
         return None
 
+    render = []
+    for _, modules in data.items():
+        for module in modules:
+            render.append(_build_artifact_info(
+                module.id, 
+                module.name, 
+                module.version, 
+                module.hash, 
+                module.tags
+                ))
+
     return Group(
-        *(
-            _build_artifact_info(mod_id, name, version, mod_hash, tags=tags)
-            for mod_id, name, version, mod_hash, tags in data
-        )
+        *render
     )

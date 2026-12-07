@@ -11,7 +11,7 @@ def create_task(modules: list[Module], entrypoint: bool = False) -> str:
         source = remove_module_decorator(raw_source)
 
         qall_args = ", ".join(
-            f"{cle} = {repr(valeur)}" for cle, valeur in module.qall_args.items()
+            f"{cle} = {repr(valeur)}" for cle, valeur in module.kwargs.items()
         )
         if entrypoint:
             qall_args = "entrypoint=True, " + qall_args

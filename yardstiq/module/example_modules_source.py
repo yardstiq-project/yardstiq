@@ -3,7 +3,8 @@ import qall
 import qiskit
 from qiskit import QuantumCircuit
 
-@module(tags=["dense"], qall_args={"requirements": ["numpy"]}, local=True)
+
+@module(tags=["dense"], requirements=["numpy"])
 def create_matrix(dataset):
     import numpy as np
 
@@ -19,16 +20,13 @@ def create_matrix(dataset):
 
 @module(
     tags=["QAOA", "circuit"],
-    qall_args={
-        "requirements": ["qiskit", "numpy"],
-        
-    },
-    local=True,
+    requirements = ["qiskit", "numpy"]
 )
 def create_circuit(matrix):
     from qiskit.quantum_info import SparsePauliOp
     from qiskit.circuit.library import QAOAAnsatz
     import numpy as np
+    from qiskit import transpile
 
     n_qubits = matrix.shape[0]
     pauli_list = []
@@ -44,10 +42,11 @@ def create_circuit(matrix):
     ansatz = QAOAAnsatz(hamiltonian, reps=1)
     random_values = np.random.uniform(0, 2 * np.pi, ansatz.num_parameters)
     circuit = ansatz.assign_parameters(random_values)
+    circuit = transpile(circuit, basis_gates=["rx", "ry", "rz", "cx", "h"])
     circuit.measure_all()
     return circuit
 
-@module(local=True)
+@module()
 def dataset_loader(config = None):
     if config is None:
         return 5
@@ -55,7 +54,7 @@ def dataset_loader(config = None):
         return int(config)
 
 
-@module(tags=["local"], local=True)
+@module(tags=["local"],)
 def data_loading(n: int | None, densite=0.5):
     """
     Génère les données pour un graphe QAOA.
@@ -95,12 +94,11 @@ def data_loading(n: int | None, densite=0.5):
 
 @module(
     tags=["local"],
-    qall_args={
-        "requirements": ["qiskit", "qiskit-aer"],
-    },
-    local=True,
+    requirements= ["qiskit", "qiskit-aer"],
 )
-def run_circuit(circuit : qiskit.QuantumCircuit):
-    res = qall.sample(circuit, 30)
-    return res
+def run_circuit(circuit):
+    import qiskit
+    data : qiskit.QuantumCircuit = circuit
+    res = qall.sample(data, 30)
+    return dict(res.get_counts())
 

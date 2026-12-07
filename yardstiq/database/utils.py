@@ -22,7 +22,7 @@ def create_algorithm_dict(data: list) -> dict[str, list[Algorithm]]:
 def _module(data: tuple) -> Module:
     return Module(
         name=data[1],
-        func=None,
+        function=None,
         version=data[2],
         tags=json.loads(data[4]) if data[4] else [],
         id=data[0],
@@ -35,7 +35,7 @@ def _algorithm(data: tuple) -> Algorithm:
         name=f"{data[1]}:{data[2]}",
         problem=data[1],
         version=data[2],
-        func=None,
+        function=None,
         id=data[0],
         hash=data[3],
     )

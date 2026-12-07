@@ -21,7 +21,7 @@ def log_to_provider() -> WorkflowProviderClient | None:
 
 
 def list_provider_resources(local: bool = False) -> None | list[Resource]:
-    """Prints all resources available from provider"""
+    """Returns all resources available from provider"""
 
     if not local:
         provider = log_to_provider()

@@ -5,7 +5,7 @@ from yardstiq.object import Algorithm, Module
 
 
 def algorithm(problem: str, version: str, **metadata: Any) -> Callable[[Callable[..., list[Module]]], Algorithm]:
-    """Decorator to wrap a function as a Yardstiq Algorithm.
+    """Decorator to wrap a functiontion as a Yardstiq Algorithm.
 
     Args:
         problem: The problem category the algorithm solves.
@@ -15,26 +15,26 @@ def algorithm(problem: str, version: str, **metadata: Any) -> Callable[[Callable
     if not isinstance(version, str) or not version.strip():
         raise TypeError("Algorithm must provide a non-empty version string.")
 
-    def decorator_algorithm(func: Callable[..., list[Module]]) -> Algorithm:
-        @wraps(func)
+    def decorator_algorithm(function: Callable[..., list[Module]]) -> Algorithm:
+        @wraps(function)
         def wrapper(*args: Any, **call_kwargs: Any) -> list[Module]:
-            result = func(*args, **call_kwargs)
+            result = function(*args, **call_kwargs)
             if not isinstance(result, list) or not all(
                 isinstance(item, Module) for item in result
             ):
                 raise TypeError(
-                    f"Algorithm '{func.__name__}' must return a list containing Module instances, "
+                    f"Algorithm '{function.__name__}' must return a list containing Module instances, "
                     f"but returned: {type(result).__name__}"
                 )
             return result
 
-        name = f"{problem}:{func.__name__}:{version}"
-        version_ = f"{func.__name__}:{version}"
+        name = f"{problem}:{function.__name__}:{version}"
+        version_ = f"{function.__name__}:{version}"
         return Algorithm(
             name=name,
             problem=problem,
             version=version_,
-            func=wrapper,
+            function=wrapper,
             hash=None,
             kwargs=metadata, 
         )

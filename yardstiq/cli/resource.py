@@ -1,7 +1,7 @@
 import typer
 from yardstiq.core.resource import list_provider_resources
 from typing import Optional
-from .utils import resource_renderable, list_resources_table
+from .utils import resource_renderable, list_resources_table, console
 
 resource_cli = typer.Typer(
     name="resource", help="Resources for Yardstiq", no_args_is_help=True
@@ -20,8 +20,8 @@ def list_resources(
     if not lst:
         typer.echo("Error: No resources found")
         return
-    lst_str = list_resources_table(lst)
-    typer.echo(lst_str)
+    table = list_resources_table(lst)
+    console.print(table)
 
 
 @resource_cli.command("info")

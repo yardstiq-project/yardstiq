@@ -15,14 +15,13 @@ def push_algorithm_qall(
     if not requirement:
         requirement = []
 
-    algo_source = create_source(algorithm(None))
+    algo_source = create_source(algorithm(None), algorithm.kwargs)
     imp = "import qall\nimport qiskit\n"
     for req in requirement:
         imp += f"import {req}\n"
 
     imp += "\n"
     source = imp + algo_source
-    print(source)
     with tempfile.NamedTemporaryFile(
         mode="w+", delete=True, suffix=".py", dir=folder
     ) as file:
@@ -48,7 +47,6 @@ def push_module_qall(folder: str, module: Module, requirement: list[str]) -> str
     for req in requirement:
         imp += f"import {req}\n"
     imp += "\n"
-
     file_source = imp + source
 
 

@@ -10,14 +10,15 @@ class Algorithm:
     name: str
     problem: str
     version: str
-    func: Callable[..., Any]
+    function: Callable[..., Any]
     hash: Optional[str] = None
     id: Optional[str] = None
     kwargs: dict[str, Any] = field(default_factory=dict)
 
     @property
     def path(self) -> Optional[str]:
-        return inspect.getsourcefile(self.func)
+        unwrapped = inspect.unwrap(self.function)
+        return inspect.getsourcefile(unwrapped) or unwrapped.__code__.co_filename
 
     def __call__(self, *args: Any, **call_kwargs: Any) -> Any:
-        return self.func(*args, **call_kwargs)
+        return self.function(*args, **call_kwargs)

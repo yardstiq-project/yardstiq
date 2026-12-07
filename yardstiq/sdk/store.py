@@ -46,5 +46,35 @@ class _StoreMeta(type):
 
 
 class Store(metaclass=_StoreMeta):
+
     def __new__(cls, *args, **kwargs):
         raise TypeError("Store cannot be instantiated.")
+
+
+    @classmethod
+    def list(
+        cls,
+        name: str | None = None,
+        version: str | None = None,
+        tags: list[str] | None = None,
+    ) -> list[Module]:
+        """"""
+        modules_by_name = list_modules()
+
+        if name is not None:
+            candidates = modules_by_name.get(name, [])
+        else:
+            candidates = [
+                module
+                for module_list in modules_by_name.values()
+                for module in module_list
+            ]
+
+        if version is not None:
+            candidates = [m for m in candidates if m.version == version]
+
+        if tags is not None:
+            required_tags = set(tags)
+            candidates = [m for m in candidates if required_tags.issubset(set(m.tags))]
+
+        return candidates

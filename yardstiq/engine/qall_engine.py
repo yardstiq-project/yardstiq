@@ -3,11 +3,10 @@ import tempfile
 import textwrap
 import traceback
 
-from qall.core import create_workflow_run, run_task, run
+from qall.core import run
 from qall.object.resource import QpuSpec, Resource, ExecutionMode
 from qall.provider.workflow.local.local_provider import LocalWorkflowProviderClient
 from qall.registry import BlockRegistry
-from qall.core.artifact import deserialize_local_artifact
 from qall.core.daemon import push_artifact
 from qall.core.workflow_run import WorkflowRunStatus
 
@@ -19,6 +18,7 @@ from yardstiq.core.create_source import create_source
 from yardstiq.core.resource import WorkflowProviderClient, log_to_provider
 from yardstiq.object import Algorithm, Engine
 from yardstiq.object.workflow import WorkflowInfo, WorkflowRun
+from yardstiq.database.data_base import list_algorithms
 
 DISK = BlockRegistry()
 LOCAL_RESOURCES = LocalWorkflowProviderClient()
@@ -146,7 +146,7 @@ class QallEngine(Engine):
     def _get_algorithm(
         cls, problem: str, filters: QpuSpec, debug: bool = False
     ) -> Algorithm:
-        algorithms = algorithm_database[problem]
+        algorithms = list_algorithms()[problem]
         debug_print(
             f"Evaluating [bold]{len(algorithms)}[/bold] candidate algorithm(s) for problem '[bold]{problem}[/bold]'",
             debug,
@@ -206,37 +206,6 @@ class QallEngine(Engine):
             execution_mode=mode,
             run_input_artifact_hash=artifact_hash
         )
-        return WorkflowRun(workflow, version=algorithm.version, result=res)
-
-    @staticmethod
-    def _run_algorithm_source(
-        algorithm: Algorithm,
-        resource: Resource,
-        workflow: WorkflowInfo,
-        mode: ExecutionMode,
-    ) -> WorkflowRun:
-        artifact_hash = None
-        try :
-            artifact_hash = push_artifact({"args" : (workflow.instance.dataset,), "kwargs" : {}})
-        except Exception as e:
-            print(f"Warning: Tried create {workflow.instance.dataset} as an artifact. Fail reason : {e}")
-        algo_source = create_source(algorithm.func(workflow.config), algorithm.qall_args)
-
-        header = textwrap.dedent("""\
-            import qall
-            import qiskit
-
-        """)
-        with tempfile.NamedTemporaryFile(mode="w+", suffix=".py") as file:
-            file.write(header + algo_source)
-            file.flush()
-
-            res = run(
-                entrypoint_file=file.name,
-                execution_mode=mode,
-                allowed_qpus=[resource.name],
-                run_input_artifact_hash=artifact_hash
-            )
         return WorkflowRun(workflow, version=algorithm.version, result=res)
 
     @staticmethod
