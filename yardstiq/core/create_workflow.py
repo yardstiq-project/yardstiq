@@ -8,8 +8,7 @@ def create_workflow_info(
     config: Config,
     local: bool = False,
     classic_local: bool = False,
-    debug: bool = False,
 ) -> WorkflowInfo:
-    """Function that checks availability of the dataset and"""
-
+    """Creates the structure needed to run the instance"""
+  
     return WorkflowInfo(instance, config, local, classic_local)

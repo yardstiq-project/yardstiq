@@ -3,6 +3,7 @@ from typing import Callable
 
 from yardstiq.object.module import Module
 
+
 def module(
     name: str = None,
     tags: list[str] = None,
@@ -16,6 +17,7 @@ def module(
         tags (list[str], optional): A list of tags associated with the module. Defaults to None.
     """
     tags = tags or []
+
     def decorator_module(func: Callable):
         module_name = name if name else func.__name__
         module = Module(

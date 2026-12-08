@@ -4,7 +4,7 @@ import shlex
 import sys
 from pathlib import Path
 from types import ModuleType
-from typing import Optional, TypeVar
+from typing import Callable, Optional, Sequence, TypeVar
 
 import typer
 from qall.object.resource import Resource, ResourceAvailability
@@ -14,12 +14,15 @@ from rich.console import Console, Group, RenderableType
 from rich.panel import Panel
 from rich.table import Table
 
-from yardstiq.database.data_base import get_algorithm, get_module, list_algorithm_uuid, list_module_uuid
+from yardstiq.database.data_base import (
+    list_algorithm_uuid,
+    list_module_uuid,
+)
 from yardstiq.engine.qall_engine import collect_constraints
 from yardstiq.object import Algorithm, Module
 from yardstiq.object.config import Config
 
-T = TypeVar("T", Module, Algorithm)
+ComponentT = TypeVar("ComponentT", Module, Algorithm)
 
 console = Console()
 err_console = Console(stderr=True)
@@ -57,38 +60,9 @@ def create_config(raw: Optional[str], qpu: str) -> Config:
 
 
 def debug_print(msg: str, debug: bool) -> None:
-    """Print debug message if debug is True."""
+    """Print debug message to stderr if debug is True."""
     if debug:
-        typer.echo(msg)
-
-
-def parse_extra_args(args: list[str]) -> dict[str, str]:
-    """Parse arbitrary '--key=value', '--key value', and '--flag' CLI arguments."""
-    extra_dict: dict[str, str] = {}
-    i = 0
-
-    while i < len(args):
-        arg = args[i]
-
-        if arg.startswith("--") and len(arg) > 2:
-            clean_arg = arg[2:]
-
-            if "=" in clean_arg:
-                key, val = clean_arg.split("=", 1)
-                extra_dict[key.replace("-", "_")] = val
-                i += 1
-            else:
-                key = clean_arg.replace("-", "_")
-                if i + 1 < len(args) and not args[i + 1].startswith("--"):
-                    extra_dict[key] = args[i + 1]
-                    i += 2
-                else:
-                    extra_dict[key] = "true"
-                    i += 1
-        else:
-            i += 1
-
-    return extra_dict
+        err_console.print(f"[dim][DEBUG][/dim] {msg}")
 
 
 def _import_py_module(abs_path: Path) -> ModuleType:
@@ -99,11 +73,15 @@ def _import_py_module(abs_path: Path) -> ModuleType:
 
     py_module = importlib.util.module_from_spec(spec)
     sys.modules[module_name] = py_module
-    spec.loader.exec_module(py_module)
+    try:
+        spec.loader.exec_module(py_module)
+    except Exception:
+        sys.modules.pop(module_name, None)
+        raise
     return py_module
 
 
-def _load_objects(file_path: str, target_cls: type[T]) -> list[T]:
+def _load_objects(file_path: str, target_cls: type[ComponentT]) -> list[ComponentT]:
     abs_path = Path(file_path).resolve()
     py_module = _import_py_module(abs_path)
 
@@ -156,6 +134,18 @@ def _fmt_modality(modality: str) -> str:
         return f"[dim]{modality or 'N/A'}[/]"
     style = MODALITY_STYLES.get(modality, "white")
     return f"[{style}]{modality}[/]"
+
+
+def format_component_id(component_id: Optional[str]) -> str:
+    """Format a module or algorithm ID for display."""
+    if component_id and component_id != "Not registered":
+        return str(component_id)[:8]
+    return "Not registered"
+
+
+def format_component_hash(component_hash: Optional[str]) -> str:
+    """Format a module or algorithm hash for display."""
+    return component_hash or "[italic yellow]not pushed[/italic yellow]"
 
 
 def resource_renderable(res: Resource) -> RenderableType:
@@ -252,8 +242,9 @@ def list_resources_table(lst: list[Resource]) -> Table:
     table.add_column("MODALITY")
     table.add_column("TOPOLOGY")
 
-    available_resources = lst
-    available_resources.sort(key=lambda r: (r.qpu.type.value if r.qpu else "", r.name))
+    available_resources = sorted(
+        lst, key=lambda r: (r.qpu.type.value if r.qpu else "", r.name)
+    )
 
     last_type = None
     for resource in available_resources:
@@ -280,7 +271,7 @@ def list_resources_table(lst: list[Resource]) -> Table:
     return table
 
 
-def _build_artifact_info(
+def _build_component_info(
     item_id: str,
     title: str,
     version: str,
@@ -303,9 +294,7 @@ def _build_artifact_info(
     if constraints:
         for key, val in sorted(constraints.items()):
             label = key.replace("_", " ").capitalize()
-            val_fmt = (
-                f"{val:,}".replace(",", " ") if isinstance(val, int) else str(val)
-            )
+            val_fmt = f"{val:,}".replace(",", " ") if isinstance(val, int) else str(val)
             style = "bold yellow" if key.startswith("max") else "bold cyan"
             constraints_table.add_row(f"[dim]{label} :[/]", f"[{style}]{val_fmt}[/]")
     else:
@@ -332,19 +321,18 @@ def algorithm_info(algorithm_id: str) -> Optional[RenderableType]:
     if not data:
         return None
 
-    render = []
-    for _, algorithms in data.items():
-        for algorithm in algorithms:
-            render.append(_build_artifact_info(
-                algorithm.id, 
-                algorithm.name,
-                algorithm.version, 
-                algorithm.hash, 
-                None
-                ))
-    return Group(
-        *render
-    )
+    render = [
+        _build_component_info(
+            algorithm.id,
+            algorithm.name,
+            algorithm.version,
+            algorithm.hash,
+            None,
+        )
+        for _, algorithms in data.items()
+        for algorithm in algorithms
+    ]
+    return Group(*render)
 
 
 def module_info(module_id: str) -> Optional[RenderableType]:
@@ -352,17 +340,134 @@ def module_info(module_id: str) -> Optional[RenderableType]:
     if not data:
         return None
 
-    render = []
-    for _, modules in data.items():
-        for module in modules:
-            render.append(_build_artifact_info(
-                module.id, 
-                module.name, 
-                module.version, 
-                module.hash, 
-                module.tags
-                ))
+    render = [
+        _build_component_info(
+            module.id,
+            module.name,
+            module.version,
+            module.hash,
+            module.tags,
+        )
+        for _, modules in data.items()
+        for module in modules
+    ]
+    return Group(*render)
 
-    return Group(
-        *render
+
+def add_to_db(
+    path: Path,
+    loader: Callable[[str], Sequence[ComponentT]],
+    pusher: Callable[[str, ComponentT, list[str]], str],
+    db_adder: Callable[[ComponentT, str], str | None],
+    requirements: list[str],
+    label: str,
+    transform: Optional[Callable[[ComponentT], ComponentT]] = None,
+) -> None:
+    """Load, push to Qall registry, and save modules or algorithms to local DB."""
+    try:
+        items = loader(str(path))
+    except Exception as e:
+        err_console.print(f"[bold red]Error:[/bold red] {e}")
+        raise typer.Exit(code=1)
+
+    if not items:
+        err_console.print(
+            f"[bold red]Error:[/bold red] No {label}s found in file [cyan]{path}[/cyan]"
+        )
+        raise typer.Exit(code=1)
+
+    folder = str(path.parent)
+    had_errors = False
+
+    for item in items:
+        if transform is not None:
+            item = transform(item)
+
+        try:
+            with console.status(
+                f"[cyan]Pushing [bold]{item.name}[/bold] to Qall registry...[/cyan]"
+            ):
+                item_hash = pusher(folder, item, requirements)
+        except Exception as e:
+            err_console.print(
+                f"[bold red]Error:[/bold red] Failed to push [bold cyan]{item.name}[/bold cyan]: {e}"
+            )
+            had_errors = True
+            continue
+
+        if not db_adder(item, item_hash):
+            err_console.print(
+                f"[bold red]Error:[/bold red] {label.capitalize()} [bold cyan]{item.name}[/bold cyan] "
+                f"is already registered ([dim]{item_hash}[/dim])"
+            )
+            had_errors = True
+            continue
+
+        console.print(
+            f"[bold green]✔[/bold green] Successfully added [bold cyan]{item.name}[/bold cyan] "
+            f"to local database ([dim]{item_hash}[/dim])"
+        )
+
+    if had_errors:
+        raise typer.Exit(code=1)
+
+
+def clear_db(
+    yes: bool,
+    clear_fn: Callable[[], None],
+    label: str,
+) -> None:
+    """Ask confirmation (unless --yes) and clear all registered modules or algorithms."""
+    if not yes:
+        typer.confirm(
+            f"This will clear all registered {label}s. Continue?",
+            abort=True,
+        )
+    clear_fn()
+    console.print(
+        f"[bold green]✔[/bold green] All registered {label}s have been cleared."
     )
+
+
+def delete_in_db(
+    target_id: str,
+    delete_fn: Callable[[str], bool],
+    label: str,
+) -> None:
+    """Delete a single module or algorithm by ID or name."""
+    try:
+        res = delete_fn(target_id)
+    except Exception as e:
+        err_console.print(f"[bold red]Error:[/bold red] {e}")
+        raise typer.Exit(code=1)
+
+    if not res:
+        err_console.print(
+            f"[bold yellow]Warning:[/bold yellow] Could not delete {label} [cyan]{target_id}[/cyan]"
+        )
+        raise typer.Exit(code=1)
+
+    console.print(
+        f"[bold green]✔[/bold green] Successfully removed {label} [bold cyan]{target_id}[/bold cyan]"
+    )
+
+
+def show_db_info(
+    target_id: str,
+    info_fn: Callable[[str], Optional[RenderableType]],
+    label: str,
+) -> None:
+    """Render and display details for a single module or algorithm."""
+    try:
+        info = info_fn(target_id)
+    except Exception as e:
+        err_console.print(f"[bold red]Error:[/bold red] {e}")
+        raise typer.Exit(code=1)
+
+    if not info:
+        err_console.print(
+            f"[bold yellow]Warning:[/bold yellow] {label.capitalize()} [cyan]{target_id}[/cyan] not found."
+        )
+        raise typer.Exit(code=1)
+
+    console.print(info)

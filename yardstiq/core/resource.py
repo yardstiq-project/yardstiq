@@ -12,7 +12,7 @@ def log_to_provider() -> WorkflowProviderClient | None:
     name = get_logged_provider_name()
     creds = get_provider_login_credentials()
 
-    if creds == None or name == None:
+    if creds is None or name is None:
         return None
 
     provider = get_provider_client_by_name(name)

@@ -1,6 +1,4 @@
 from enum import Enum
-import tempfile
-import textwrap
 import traceback
 
 from qall.core import run
@@ -14,11 +12,13 @@ from rich.console import Console
 from rich.panel import Panel
 from rich.table import Table
 
-from yardstiq.core.create_source import create_source
 from yardstiq.core.resource import WorkflowProviderClient, log_to_provider
 from yardstiq.object import Algorithm, Engine
 from yardstiq.object.workflow import WorkflowInfo, WorkflowRun
+from yardstiq.object.compatibility import Compatibility, CompatibilityStatus
 from yardstiq.database.data_base import list_algorithms
+
+
 
 DISK = BlockRegistry()
 LOCAL_RESOURCES = LocalWorkflowProviderClient()
@@ -43,60 +43,64 @@ def debug_print(msg: str, debug: bool, style: str = "dim cyan") -> None:
         CONSOLE.print(f"[{style}][DEBUG][/{style}] {msg}")
 
 
-class QallEngine(Engine):
+class Qall(Engine):
     name: str = "qall"
 
+    
     @classmethod
-    def run_workflowinfo(
-        cls, workflow: WorkflowInfo, debug: bool = False
-    ) -> WorkflowRun | None:
+    def find_resource(cls, workflow_info : WorkflowInfo) -> Resource :
         provider = log_to_provider()
+        resources = cls._get_resources(workflow_info.local, provider)
+        resource = cls._check_availability(workflow_info.config.qpu, resources)
+        return resource
 
-        if workflow.local:
+    @classmethod
+    def list_workflows() -> dict[str, list]:
+        return list_algorithms()
+
+    @classmethod
+    def find_workflow(cls, workflow_info: WorkflowInfo, resource : Resource) -> Algorithm:
+        algorithm = cls._get_algorithm(
+            workflow_info.instance.problem, resource.qpu,
+            )
+        return algorithm
+    
+    @classmethod
+    def run(
+        cls, 
+        workflow_info: WorkflowInfo,
+        workflow : Algorithm,
+        resource : Resource
+    ) -> WorkflowRun | None:
+
+        if workflow_info.local:
             mode = ExecutionMode.local
-        elif workflow.classic_local:
+        elif workflow_info.classic_local:
             mode = ExecutionMode.classical_local_quantum_remote
         else:
             mode = ExecutionMode.remote
+        #debug_print(f"Execution mode: [bold]{mode.value}[/bold]", debug)
+        cls._log_resource_summary(resource)
 
-        debug_print(f"Execution mode: [bold]{mode.value}[/bold]", debug)
-
-        try:
-            resources = cls._get_resources(workflow.local, provider)
-            resource = cls._check_availability(workflow.config.hardware, resources)
-            if debug:
-                cls._log_resource_summary(resource)
-
-            algorithm = cls._get_algorithm(
-                workflow.instance.problem, resource.qpu, debug
-            )
-            debug_print(
+        debug_print(
                 f"Algorithm selected: [bold green]{algorithm.name}[/bold green] (hash: [dim]{algorithm.hash or 'None'}[/dim])",
                 debug,
             )
-        except Exception as e:
-            CONSOLE.print(
+
+        CONSOLE.print(
                 f"[bold red]Failed to prepare workflow execution:[/bold red] {e}"
             )
-            return None
 
-        try:
-            if not algorithm.hash :
-                debug_print(
-                    "Algorithm not in qall registry -> generating temp file from source",
-                    debug,
+
+        debug_print(
+                    "Algorithm found in qall registry -> running via hash", debug
                 )
-                res =  cls._run_algorithm_source(algorithm, resource, workflow, mode)
-            else :
-                debug_print("Algorithm found in qall registry -> running via hash", debug)
-                res =  cls._run_algorithm_hash(algorithm, resource, workflow, mode)
-        except Exception as e:
-            CONSOLE.print(
+        res = cls._run_algorithm_hash(algorithm, resource, workflow, mode)
+        CONSOLE.print(
                 f"[bold red]Failed to execute algorithm {algorithm.version}. Reason:[/bold red] {e}"
             )
-            if debug:
+        if debug:
                 CONSOLE.print(traceback.format_exc())
-            return None
 
         wf_run, artifacts = res.result
 
@@ -104,7 +108,6 @@ class QallEngine(Engine):
             print(f"Error : Workflow failed")
 
         return res
-
 
     @classmethod
     def _log_resource_summary(cls, resource: Resource) -> None:
@@ -195,16 +198,20 @@ class QallEngine(Engine):
         mode: ExecutionMode,
     ) -> WorkflowRun:
         artifact_hash = None
-        try :
-            artifact_hash = push_artifact({"args" : (workflow.instance.dataset,), "kwargs" : {}})
+        try:
+            artifact_hash = push_artifact(
+                {"args": (workflow.instance.dataset,), "kwargs": {}}
+            )
         except Exception as e:
-            print(f"Warning: Tried create {workflow.instance.dataset} as an artifact. Fail reason : {e}")
+            print(
+                f"Warning: Tried create {workflow.instance.dataset} as an artifact. Fail reason : {e}"
+            )
 
         res = run(
             entrypoint_hash=algorithm.hash,
             allowed_qpus=[resource.name],
             execution_mode=mode,
-            run_input_artifact_hash=artifact_hash
+            run_input_artifact_hash=artifact_hash,
         )
         return WorkflowRun(workflow, version=algorithm.version, result=res)
 
@@ -213,19 +220,52 @@ class QallEngine(Engine):
         return val.value if isinstance(val, Enum) else val
 
     @classmethod
+    def check_compatibility(cls, algorithm : Algorithm, resource : Resource) -> Compatibility:
+        """Creates a list of compatible algorithm with resource"""
+        if algorithm.hash is None:
+            raise "Error"
+        
+        constraints: dict = {}
+        collect_constraints(algorithm.hash, constraints)
+
+        is_compatible = True
+
+        for key, limit in constraints.items():
+            limit_val = cls._normalize_val(limit)
+
+            tr = SPEC_CONSTRAINTS.get(key)
+            if not tr:
+                continue
+
+            raw_spec = getattr(resource.qpu, tr, None)
+            if raw_spec is None:
+                continue
+
+            spec_val = cls._normalize_val(raw_spec)
+            passed = (
+                (spec_val >= limit_val)
+                if key.startswith("min")
+                else (spec_val == limit_val)
+            )
+
+            if not passed:
+                is_compatible = False
+
+        return Compatibility(
+            name=algorithm.name,
+            hash=algorithm.hash,
+            status= CompatibilityStatus.VALID if is_compatible else CompatibilityStatus.INVALID,
+            constraints=constraints
+            )
+        
+
+    @classmethod
     def _check_algo_compatibility(
         cls, algorithm: Algorithm, q_spec: QpuSpec, debug: bool = False
     ) -> bool:
         """Check if algorithm constraints are satisfied by the hardware specification."""
-        if algorithm.hash is None:
-            debug_print(
-                f"Algorithm [bold]{algorithm.version}[/bold] has no hash -> skipping constraint check",
-                debug,
-            )
-            return True
 
-        constraints: dict = {}
-        collect_constraints(algorithm.hash, constraints)
+
 
         rows: list[tuple[str, str, str, str]] = []
         is_compatible = True

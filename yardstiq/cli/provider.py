@@ -4,7 +4,7 @@ import typer
 
 from yardstiq.core.provider import login_provider_ys, logout_provider_ys
 
-from .utils import console, err_console, parse_extra_args
+from .utils import console, err_console
 
 provider_cli = typer.Typer(
     name="provider",
@@ -60,21 +60,12 @@ def login(
         )
 
     try:
-        authenticated = qall.core.login_provider(
-            provider_name=provider_name, credentials=creds
-        )
+        authenticated = login_provider_ys(provider_name, creds)
         if not authenticated:
             err_console.print(
                 f"[bold red]Error:[/bold red] Failed to authenticate on [bold cyan]{provider_name}[/bold cyan]."
             )
             raise typer.Exit(code=1)
-
-        qall.core.init_config(
-            provider_name=provider_name,
-            erase_exists=False,
-            generate_default_config=True,
-        )
-        login_provider_ys(provider_name, creds)
 
         console.print(
             f"[bold green]✔[/bold green] Successfully authenticated on [bold cyan]{provider_name}[/bold cyan]."
@@ -89,9 +80,7 @@ def login(
 
     if registry_domain:
         try:
-            qall.core.login_registry(
-                registry_domain=registry_domain, credentials=creds
-            )
+            qall.core.login_registry(registry_domain=registry_domain, credentials=creds)
             console.print(
                 f"[bold green]✔[/bold green] Successfully authenticated on [bold cyan]{registry_domain}[/bold cyan]."
             )
@@ -113,3 +102,32 @@ def logout():
         )
     else:
         console.print("[yellow]Already logged out.[/yellow]")
+
+
+def parse_extra_args(args: list[str]) -> dict[str, str]:
+    """Parse arbitrary '--key=value', '--key value', and '--flag' CLI arguments."""
+    extra_dict: dict[str, str] = {}
+    i = 0
+
+    while i < len(args):
+        arg = args[i]
+
+        if arg.startswith("--") and len(arg) > 2:
+            clean_arg = arg[2:]
+
+            if "=" in clean_arg:
+                key, val = clean_arg.split("=", 1)
+                extra_dict[key.replace("-", "_")] = val
+                i += 1
+            else:
+                key = clean_arg.replace("-", "_")
+                if i + 1 < len(args) and not args[i + 1].startswith("--"):
+                    extra_dict[key] = args[i + 1]
+                    i += 2
+                else:
+                    extra_dict[key] = "true"
+                    i += 1
+        else:
+            i += 1
+
+    return extra_dict

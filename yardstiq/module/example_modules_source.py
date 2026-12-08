@@ -18,10 +18,7 @@ def create_matrix(dataset):
     return matrix
 
 
-@module(
-    tags=["QAOA", "circuit"],
-    requirements = ["qiskit", "numpy"]
-)
+@module(tags=["QAOA", "circuit"], requirements=["qiskit", "numpy"])
 def create_circuit(matrix):
     from qiskit.quantum_info import SparsePauliOp
     from qiskit.circuit.library import QAOAAnsatz
@@ -46,15 +43,18 @@ def create_circuit(matrix):
     circuit.measure_all()
     return circuit
 
+
 @module()
-def dataset_loader(config = None):
+def dataset_loader(config=None):
     if config is None:
         return 5
     else:
         return int(config)
 
 
-@module(tags=["local"],)
+@module(
+    tags=["local"],
+)
 def data_loading(n: int | None, densite=0.5):
     """
     Génère les données pour un graphe QAOA.
@@ -94,11 +94,11 @@ def data_loading(n: int | None, densite=0.5):
 
 @module(
     tags=["local"],
-    requirements= ["qiskit", "qiskit-aer"],
+    requirements=["qiskit", "qiskit-aer"],
 )
 def run_circuit(circuit):
     import qiskit
-    data : qiskit.QuantumCircuit = circuit
+
+    data: qiskit.QuantumCircuit = circuit
     res = qall.sample(data, 30)
     return dict(res.get_counts())
-

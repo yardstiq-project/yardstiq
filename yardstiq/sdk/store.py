@@ -28,7 +28,9 @@ class _StoreMeta(type):
                 try:
                     return candidates[selector]
                 except IndexError as e:
-                    raise KeyError(f"Index {selector} out of bounds for '{name}'.") from e
+                    raise KeyError(
+                        f"Index {selector} out of bounds for '{name}'."
+                    ) from e
 
             if isinstance(selector, str):
                 for module in candidates:
@@ -49,7 +51,6 @@ class Store(metaclass=_StoreMeta):
 
     def __new__(cls, *args, **kwargs):
         raise TypeError("Store cannot be instantiated.")
-
 
     @classmethod
     def list(

@@ -4,7 +4,9 @@ from typing import Any, Callable
 from yardstiq.object import Algorithm, Module
 
 
-def algorithm(problem: str, version: str, **metadata: Any) -> Callable[[Callable[..., list[Module]]], Algorithm]:
+def algorithm(
+    problem: str, version: str, **metadata: Any
+) -> Callable[[Callable[..., list[Module]]], Algorithm]:
     """Decorator to wrap a functiontion as a Yardstiq Algorithm.
 
     Args:
@@ -36,7 +38,7 @@ def algorithm(problem: str, version: str, **metadata: Any) -> Callable[[Callable
             version=version_,
             function=wrapper,
             hash=None,
-            kwargs=metadata, 
+            kwargs=metadata,
         )
 
     return decorator_algorithm

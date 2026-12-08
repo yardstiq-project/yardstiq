@@ -4,8 +4,6 @@ from qall.core import push_workflow_on_registry
 
 from yardstiq.object import Algorithm, Module
 from yardstiq.core.create_source import create_source, create_task
-import uuid
-
 
 def push_algorithm_qall(
     folder: str,
@@ -48,8 +46,6 @@ def push_module_qall(folder: str, module: Module, requirement: list[str]) -> str
         imp += f"import {req}\n"
     imp += "\n"
     file_source = imp + source
-
-
 
     with tempfile.NamedTemporaryFile(
         mode="w+", delete=True, suffix=".py", dir=folder

@@ -30,6 +30,7 @@ CREATE TABLE IF NOT EXISTS modules (
 
 inst.commit()
 
+
 def add_algorithm(algorithm: Algorithm, hash_value: str) -> str | None:
     if algorithm_hash_exists(hash_value):
         return None

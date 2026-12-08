@@ -11,7 +11,15 @@ from yardstiq.database.data_base import (
 )
 from yardstiq.registry.push_qall import push_module_qall
 
-from .utils import console, err_console, load_modules, module_info
+from .utils import (
+    clear_db,
+    console,
+    delete_in_db,
+    load_modules,
+    module_info,
+    add_to_db,
+    show_db_info,
+)
 
 module_cli = typer.Typer(
     name="module", help="Yardstiq's modules CLI", no_args_is_help=True
@@ -34,49 +42,14 @@ def module_add(
     ),
 ):
     """Add one or more modules to Yardstiq."""
-    try:
-        lst_modules = load_modules(str(path))
-    except Exception as e:
-        err_console.print(f"[bold red]Error:[/bold red] {e}")
-        raise typer.Exit(code=1)
-
-    if not lst_modules:
-        err_console.print(
-            f"[bold red]Error:[/bold red] No modules found in file [cyan]{path}[/cyan]"
-        )
-        raise typer.Exit(code=1)
-
-    folder = str(path.parent)
-    had_errors = False
-
-    for module in lst_modules:
-        try:
-            with console.status(
-                f"[cyan]Pushing [bold]{module.name}[/bold] to Qall registry...[/cyan]"
-            ):
-                module_hash = push_module_qall(folder, module, requirement)
-        except Exception as e:
-            err_console.print(
-                f"[bold red]Error:[/bold red] Failed to push [bold cyan]{module.name}[/bold cyan]: {e}"
-            )
-            had_errors = True
-            continue
-
-        if not add_module(module, module_hash):
-            err_console.print(
-                f"[bold red]Error:[/bold red] Module [bold cyan]{module.name}[/bold cyan] is already registered "
-                f"([dim]{module_hash}[/dim])"
-            )
-            had_errors = True
-            continue
-
-        console.print(
-            f"[bold green]✔[/bold green] Successfully added [bold cyan]{module.name}[/bold cyan] to local database "
-            f"([dim]{module_hash}[/dim])"
-        )
-
-    if had_errors:
-        raise typer.Exit(code=1)
+    add_to_db(
+        path=path,
+        loader=load_modules,
+        pusher=push_module_qall,
+        db_adder=add_module,
+        requirements=requirement,
+        label="module",
+    )
 
 
 @module_cli.command("ls")
@@ -139,20 +112,10 @@ def list_module():
 
 @module_cli.command("clear")
 def clear_modules(
-    yes: bool = typer.Option(
-        False, "--yes", "-y", help="Skip confirmation prompt"
-    ),
+    yes: bool = typer.Option(False, "--yes", "-y", help="Skip confirmation prompt"),
 ):
     """Clear all modules registered in Yardstiq."""
-    if not yes:
-        typer.confirm(
-            "This will clear all registered modules. Continue?",
-            abort=True,
-        )
-    clear_module()
-    console.print(
-        "[bold green]✔[/bold green] All registered modules have been cleared."
-    )
+    clear_db(yes=yes, clear_fn=clear_module, label="module")
 
 
 @module_cli.command("info")
@@ -160,38 +123,12 @@ def module_info_(
     id: str = typer.Argument(..., help="ID or name of the module to inspect"),
 ):
     """Display information about a specific module."""
-    try:
-        info = module_info(id)
-    except Exception as e:
-        err_console.print(f"[bold red]Error:[/bold red] {e}")
-        raise typer.Exit(code=1)
-
-    if not info:
-        err_console.print(
-            f"[bold yellow]Warning:[/bold yellow] Module [cyan]{id}[/cyan] not found."
-        )
-        raise typer.Exit(code=1)
-
-    console.print(info)
+    show_db_info(target_id=id, info_fn=module_info, label="module")
 
 
 @module_cli.command("delete")
 def delete_module_(
-    id: str = typer.Argument(..., help="ID of the module to delete"),
+    id: str = typer.Argument(..., help="ID or name of the module to delete"),
 ):
     """Delete a specific module registered in Yardstiq."""
-    try:
-        res = delete_module(id)
-    except Exception as e:
-        err_console.print(f"[bold red]Error:[/bold red] {e}")
-        raise typer.Exit(code=1)
-
-    if not res:
-        err_console.print(
-            f"[bold yellow]Warning:[/bold yellow] Could not delete module [cyan]{id}[/cyan]"
-        )
-        raise typer.Exit(code=1)
-
-    console.print(
-        f"[bold green]✔[/bold green] Successfully removed module [bold cyan]{id}[/bold cyan]"
-    )
+    delete_in_db(target_id=id, delete_fn=delete_module, label="module")

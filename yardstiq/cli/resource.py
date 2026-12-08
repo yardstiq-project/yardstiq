@@ -1,7 +1,6 @@
 import typer
 from yardstiq.core.resource import list_provider_resources
-from typing import Optional
-from .utils import resource_renderable, list_resources_table, console
+from .utils import resource_renderable, list_resources_table, console, err_console
 
 resource_cli = typer.Typer(
     name="resource", help="Resources for Yardstiq", no_args_is_help=True
@@ -10,36 +9,45 @@ resource_cli = typer.Typer(
 
 @resource_cli.command("ls")
 def list_resources(
-    local: Optional[bool] = typer.Option(
-        False, "--local", "-l", help="Option to gather local ressources"
+    local: bool = typer.Option(
+        False, "--local", "-l", help="Option to gather local resources"
     ),
 ):
     """Prints all resources available"""
-
     lst = list_provider_resources(local)
-    if not lst:
-        typer.echo("Error: No resources found")
-        return
+    if lst is None:
+        err_console.print("[bold red]Error:[/bold red] Not connected to provider.")
+        raise typer.Exit(code=1)
+    elif not lst:
+        err_console.print("[bold red]Error:[/bold red] No resources found.")
+        raise typer.Exit(code=1)
     table = list_resources_table(lst)
     console.print(table)
 
 
 @resource_cli.command("info")
-def list_resources(
+def resource_info(
     name: str = typer.Argument(..., help="Name of the resource to display"),
-    local: Optional[bool] = typer.Option(
-        False, "--local", "-l", help="Option to gather local ressources"
+    local: bool = typer.Option(
+        False, "--local", "-l", help="Option to gather local resources"
     ),
 ):
     """Prints specific resource available"""
 
     lst = list_provider_resources(local)
-    if not lst:
-        typer.echo("Error: No resources found")
-        return
+    if lst is None:
+        err_console.print("[bold red]Error:[/bold red] Not connected to provider.")
+        raise typer.Exit(code=1)
+    elif not lst:
+        err_console.print("[bold red]Error:[/bold red] No resources found.")
+        raise typer.Exit(code=1)
+
     resource = next((element for element in lst if element.name == name), None)
     if not resource:
-        typer.echo(f"Can't find resource : {name}")
-        return
+        err_console.print(
+            f"[bold red]Error:[/bold red] No resources found with name : {name}."
+        )
+        raise typer.Exit(code=1)
+
     r_str = resource_renderable(resource)
-    typer.echo(r_str)
+    console.print(r_str)

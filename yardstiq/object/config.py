@@ -16,7 +16,7 @@ class Config:
         compilation_parameters : Other parameters needed for compilation
     """
 
-    hardware: str = "qiskit-aer"
+    qpu: str = None
     max_shot: int = 10000
     max_duration: int = 10000
     max_cost: int = 200

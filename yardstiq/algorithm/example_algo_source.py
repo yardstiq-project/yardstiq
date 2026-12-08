@@ -4,10 +4,9 @@ from yardstiq.object import Module
 from yardstiq.database.data_base import list_modules
 from yardstiq.sdk import Store
 
+
 @algorithm(
-    problem="exemple_algorithm",
-    version="1.0.0",
-    requirements = ['qiskit', 'numpy']
+    problem="exemple_algorithm", version="1.0.0", requirements=["qiskit", "numpy"]
 )
 def example_source(_) -> list[Module]:
     """ """
