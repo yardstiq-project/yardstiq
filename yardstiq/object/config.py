@@ -34,7 +34,7 @@ class Config:
             key = raw_key.replace("-", "_")
 
             if key in valid:
-                if key != "compilation_parameters" and key != "hardware":
+                if key != "compilation_parameters" and key != "qpu":
                     try:
                         filtered[key] = int(val)
                     except ValueError:

@@ -1,7 +1,10 @@
+from collections.abc import Callable, Iterable
 from pathlib import Path
-from typing import Optional
+from typing import NoReturn, Protocol, TypeVar
+
 import typer
-from typing import Any
+from rich.panel import Panel
+from rich.table import Table
 
 from yardstiq.algorithm import LIST_ALGORITHMS
 from yardstiq.core.create_workflow import create_workflow_info
@@ -13,8 +16,8 @@ from yardstiq.database.data_base import (
     clear_module,
 )
 from yardstiq.module import LIST_MODULES
+from yardstiq.object import Compatibility
 from yardstiq.object.instance import Instance
-from yardstiq.object import Engine
 from yardstiq.registry.push_qall import push_algorithm_qall, push_module_qall
 
 from .algorithm import algo_cli
@@ -22,6 +25,16 @@ from .module import module_cli
 from .provider import provider_cli
 from .resource import resource_cli
 from .utils import console, create_config, debug_print, err_console
+
+
+class RegistrableItem(Protocol):
+    """Contract for items (modules/algorithms) registered via the CLI."""
+
+    name: str
+    path: str | Path | None
+
+
+T = TypeVar("T", bound=RegistrableItem)
 
 app = typer.Typer(
     name="ys",
@@ -35,14 +48,31 @@ app.add_typer(algo_cli)
 app.add_typer(provider_cli)
 
 
+def _abort(
+    message: str,
+    *,
+    debug: bool = False,
+    exc: BaseException | None = None,
+) -> NoReturn:
+    """Print a formatted error message and exit with status code 1."""
+    err_console.print(f"[bold red]Error:[/bold red] {message}")
+    if debug and exc is not None:
+        err_console.print_exception()
+    raise typer.Exit(code=1) from exc
+
+
 @app.command("run")
 def run(
     problem: str = typer.Argument(
         ..., help="Name of a problem category to be run by the benchmark"
     ),
-    dataset: str = typer.Argument(..., help="URI of a dataset to use with the problem"),
-    qpu: str = typer.Argument(..., help="Name of a QPU or emulator to run benchmark"),
-    config: Optional[str] = typer.Option(
+    dataset: str = typer.Argument(
+        ..., help="URI of a dataset to use with the problem"
+    ),
+    qpu: str = typer.Argument(
+        ..., help="Name of a QPU or emulator to run benchmark"
+    ),
+    config: str | None = typer.Option(
         None, "--config", "-c", help="Config option for execution"
     ),
     estimate: bool = typer.Option(
@@ -58,22 +88,24 @@ def run(
         help="Engine to use when running the workflow",
     ),
     debug: bool = typer.Option(False, "--debug", help="Print debug log info"),
-    local: bool = typer.Option(False, "--local", "-l", help="Run the workflow locally"),
+    local: bool = typer.Option(
+        False, "--local", "-l", help="Run the workflow locally"
+    ),
     classic_local: bool = typer.Option(
         False,
         "--classic-local",
         help="Run the workflow's classical part locally and use a remote QPU",
     ),
-):
+) -> None:
     """Run a specific problem with a dataset on a QPU/emulator.
 
     Example: ys run <problem> <dataset> <QPU> -c "max-shot 10"
     """
     if local and classic_local:
-        err_console.print(
-            "[bold red]Error:[/bold red] Please choose between '--local' and '--classic-local'."
-        )
-        raise typer.Exit(code=1)
+        _abort("Please choose between '--local' and '--classic-local'.")
+
+    if estimate:
+        _abort("Resource estimation ('--estimate') is not implemented yet.")
 
     debug_print(f"Initiating compilation run for: {problem}, {dataset}, {qpu}", debug)
 
@@ -82,120 +114,128 @@ def run(
         debug_print(f"Instance parsed: {parsed_instance}", debug)
 
         parsed_config = create_config(config, qpu)
-        debug_print(
-            (
-                f"Config used: {parsed_config}"
-                if config
-                else f"Using default config: {parsed_config}"
-            ),
-            debug,
-        )
-    except Exception as e:
-        err_console.print(f"[bold red]Error:[/bold red] {e}")
-        raise typer.Exit(code=1)
+        config_prefix = "Config used" if config else "Using default config"
+        debug_print(f"{config_prefix}: {parsed_config}", debug)
 
-    workflow_info = create_workflow_info(
-        parsed_instance, parsed_config, local, classic_local
-    )
-    debug_print(f"Workflow created: {workflow_info}", debug)
+        workflow_info = create_workflow_info(
+            parsed_instance, parsed_config, local, classic_local
+        )
+        debug_print(f"Workflow created: {workflow_info}", debug)
+    except typer.Exit:
+        raise
+    except Exception as e:
+        _abort(str(e), debug=debug, exc=e)
 
     ys_engine = select_engine()
     if ys_engine is None:
-        err_console.print("Error: No engine found to run Yardstiq")
-        typer.Exit(code=1)
+        _abort(f"Engine '{engine}' not found to run Yardstiq.")
 
     try:
-        resource = ys_engine.find_resource(workflow_info.config.hardware)
-        workflow = ys_engine.find_workflow(workflow_info, resource)
-        output = ys_engine.run()
-    except Exception as e:
-        pass
+        resource = ys_engine.find_resource(workflow_info)
+        if debug:
+            summary = ys_engine.resource_summary(resource)
+            print_resource_summary(summary)
 
-
-    workflow_run = create_workflowrun(workflow_info, debug)
-    debug_print(f"Workflowrun executed: {workflow_run}", debug)
-
-    if not workflow_run or not workflow_run.result or len(workflow_run.result) <= 1:
-        err_console.print(
-            "[bold red]Error:[/bold red] Failed while running workflow. See details above."
+        compatible_algos: list[Compatibility] = ys_engine.compatibility_check(
+            workflow_info.instance.problem, resource
         )
-        raise typer.Exit(code=1)
+        if debug:
+            print_compatibility(compatible_algos, workflow_info.config.qpu)
 
+        algorithm = ys_engine.select_algorithm(compatible_algos)
+        if algorithm is None:
+            _abort(f"No compatible algorithm found for '{problem}' on '{qpu}'.")
+
+        debug_print(f"Algorithm selected: [bold green]{algorithm.name}[/bold green] (hash: [dim]{algorithm.hash}[/dim])", debug)
+
+        output = ys_engine.run(workflow_info, algorithm, resource)
+    except typer.Exit:
+        raise
+    except Exception as e:
+        _abort(str(e), debug=debug, exc=e)
+
+    if not output or not output.result or len(output.result) < 2:
+        _abort("Failed while running workflow. See details above.")
+
+    _, artefacts, *_ = output.result
     console.print("[bold green]✔[/bold green] Workflow terminated run.")
 
-    artefacts = workflow_run.result[1]
     if artefacts:
         for artefact in artefacts:
             console.print(f"---- Artefact: {artefact.hash}")
 
 
-@app.command("init")
-def init():
-    """Initialize Yardstiq modules and algorithms."""
+def _register_items(
+    items: Iterable[T],
+    item_type: str,
+    push_fn: Callable[[str, T, list[str]], str],
+    add_fn: Callable[[T, str], bool],
+) -> bool:
+    """Push items to the Qall registry and register them in the local database."""
     had_errors = False
 
-    for module in LIST_MODULES:
-        source_dir = str(Path(module.path).parent) if module.path else "."
+    for item in items:
+        item_path = getattr(item, "path", None)
+        source_dir = str(Path(item_path).parent) if item_path else "."
+
         with console.status(
-            f"[cyan]Pushing [bold]{module.name}[/bold] to Qall registry...[/cyan]"
+            f"[cyan]Pushing [bold]{item.name}[/bold] to Qall registry...[/cyan]"
         ):
             try:
-                module_hash = push_module_qall(source_dir, module, [])
+                item_hash = push_fn(source_dir, item, [])
             except Exception as e:
                 err_console.print(
-                    f"[bold yellow]Warning:[/bold yellow] Failed to push module [bold cyan]{module.name}[/bold cyan] "
-                    f"to Qall registry: {e}"
+                    f"[bold yellow]Warning:[/bold yellow] Failed to push {item_type.lower()} "
+                    f"[bold cyan]{item.name}[/bold cyan] to Qall registry: {e}"
                 )
                 had_errors = True
                 continue
 
-        if not add_module(module, module_hash):
+        try:
+            added = add_fn(item, item_hash)
+        except Exception as e:
             err_console.print(
-                f"[bold yellow]Warning:[/bold yellow] Module [bold cyan]{module.name}[/bold cyan] is already registered "
-                f"([dim]{module_hash}[/dim])"
+                f"[bold yellow]Warning:[/bold yellow] Failed to save {item_type.lower()} "
+                f"[bold cyan]{item.name}[/bold cyan] to local database: {e}"
+            )
+            had_errors = True
+            continue
+
+        if not added:
+            err_console.print(
+                f"[bold yellow]Warning:[/bold yellow] {item_type} [bold cyan]{item.name}[/bold cyan] "
+                f"is already registered ([dim]{item_hash}[/dim])"
             )
             continue
 
         console.print(
-            f"[bold green]✔[/bold green] Successfully added [bold cyan]{module.name}[/bold cyan] to local database "
-            f"([dim]{module_hash}[/dim])"
+            f"[bold green]✔[/bold green] Successfully added [bold cyan]{item.name}[/bold cyan] "
+            f"to local database ([dim]{item_hash}[/dim])"
         )
 
-    for algorithm in LIST_ALGORITHMS:
-        source_dir = str(Path(algorithm.path).parent) if algorithm.path else "."
-        with console.status(
-            f"[cyan]Pushing [bold]{algorithm.name}[/bold] to Qall registry...[/cyan]"
-        ):
-            try:
-                algo_hash = push_algorithm_qall(source_dir, algorithm, [])
-            except Exception as e:
-                err_console.print(
-                    f"[bold yellow]Warning:[/bold yellow] Failed to push algorithm [bold cyan]{algorithm.name}[/bold cyan] "
-                    f"to Qall registry: {e}"
-                )
-                had_errors = True
-                continue
+    return had_errors
 
-        if not add_algorithm(algorithm, algo_hash):
-            err_console.print(
-                f"[bold yellow]Warning:[/bold yellow] Algorithm [bold cyan]{algorithm.name}[/bold cyan] is already registered "
-                f"([dim]{algo_hash}[/dim])"
-            )
-            continue
 
-        console.print(
-            f"[bold green]✔[/bold green] Successfully added [bold cyan]{algorithm.name}[/bold cyan] to local database "
-            f"([dim]{algo_hash}[/dim])"
-        )
+@app.command("init")
+def init() -> None:
+    """Initialize Yardstiq modules and algorithms."""
+    module_errors = _register_items(
+        LIST_MODULES, "Module", push_module_qall, add_module
+    )
+    algo_errors = _register_items(
+        LIST_ALGORITHMS, "Algorithm", push_algorithm_qall, add_algorithm
+    )
 
-    if had_errors:
+    if module_errors or algo_errors:
         raise typer.Exit(code=1)
 
 
 @app.command("reset")
 def reset(
-    yes: bool = typer.Option(False, "--yes", "-y", help="Skip confirmation prompt")
-):
+    yes: bool = typer.Option(
+        False, "--yes", "-y", help="Skip confirmation prompt"
+    ),
+) -> None:
     """Reset the local database."""
     if not yes:
         typer.confirm(
@@ -207,38 +247,51 @@ def reset(
     console.print("[bold green]✔[/bold green] Local database reset.")
 
 
+def print_compatibility(
+    compatibilities: list[Compatibility], resource_name: str
+) -> None:
+    """Render a Rich table of QPU constraints for each candidate algorithm."""
+    for element in compatibilities:
+        verdict = (
+            "[bold green]COMPATIBLE[/bold green]"
+            if element.status
+            else "[bold red]REJECTED[/bold red]"
+        )
+        border = "green" if element.status else "red"
 
-def _get_workflow(engine : Engine, problem : str, resource : Any, debug : bool) -> Any:
-    dct = engine.list_workflows()[problem]
-
-    if dct is None:
-        raise 
-
-    
-
-
-def _get_algorithm(
-        problem: str, 
-        resource: Any, 
-        debug: bool = False
-    ) -> Any:
-
-        
-        algorithms = list_algorithms()[problem]
-        debug_print(
-            f"Evaluating [bold]{len(algorithms)}[/bold] candidate algorithm(s) for problem '[bold]{problem}[/bold]'",
-            debug,
+        table = Table(
+            title=f"[bold]{element.name}[/bold] on [magenta]{resource_name}[/magenta] -> {verdict}",
+            show_header=True,
+            header_style="bold white",
+            border_style=border,
+            expand=False,
         )
 
-        compatible_algos = [
-            algo
-            for algo in algorithms
-            if cls._check_algo_compatibility(algo, filters, debug)
-        ]
+        table.add_column("Constraint", style="cyan")
+        table.add_column("Required", justify="right")
+        table.add_column("QPU Spec", justify="right")
+        table.add_column("Status", justify="center")
 
-        if not compatible_algos:
-            raise LookupError(
-                f"No algorithms found to run '{problem}' on '{filters.model_name}'"
-            )
+        for key, (required, qpu_spec, status) in element.constraints.items():
+            table.add_row(key, str(required), str(qpu_spec), str(status))
 
-        return compatible_algos[0]
+        console.print(table)
+
+
+def print_resource_summary(summary_rows: list[tuple[str, str]]) -> None:
+    """Render a Rich panel summarizing the selected resource."""
+    grid = Table.grid(padding=(0, 2))
+    grid.add_column(style="bold cyan", justify="right")
+    grid.add_column()
+
+    for label, value in summary_rows:
+        grid.add_row(str(label), str(value))
+
+    console.print(
+        Panel(
+            grid,
+            title="[bold]Selected Resource[/bold]",
+            border_style="cyan",
+            expand=False,
+        )
+    )

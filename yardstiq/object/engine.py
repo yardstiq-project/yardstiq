@@ -1,14 +1,19 @@
 from abc import ABC, abstractmethod
 from .workflow import WorkflowRun, WorkflowInfo
 from typing import Any
-from yardstiq.object import Algorithm
+from .algorithm import Algorithm
+from .compatibility import Compatibility
 
 class Engine(ABC):
     """A virtual class to represents Yardstiq backbone engine"""
     name: str = None
 
     @abstractmethod
-    def find_resource(resource_name : str) -> Any:
+    def find_resource(workflow_info : WorkflowInfo) -> Any:
+        pass
+
+    @abstractmethod
+    def resource_summary(cls, resource: Any) -> list[tuple[str, str]]:
         pass
 
     def list_algorithms() -> dict[str, list[Algorithm]]:
@@ -19,10 +24,15 @@ class Engine(ABC):
         pass
 
     @abstractmethod
-    def compatibility_check()
+    def compatibility_check(cls, problem : str, resource : Any) -> list[Compatibility]:
+        pass
 
     @abstractmethod
-    def run(workflow: Any, resource) -> Any:
+    def select_algorithm(lst : list[Compatibility]) -> Compatibility:
+        pass
+
+    @abstractmethod
+    def run(workflow_info : WorkflowInfo, algorithm: Algorithm, resource) -> Any:
         pass
 
     @abstractmethod  

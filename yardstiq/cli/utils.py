@@ -37,7 +37,7 @@ MODALITY_STYLES = {
 def create_config(raw: Optional[str], qpu: str) -> Config:
     """Parse config text into a Config structure."""
     if raw is None:
-        return Config(hardware=qpu)
+        return Config(qpu=qpu)
 
     tokens = shlex.split(raw)
     parsed_config: dict[str, str] = {}
@@ -55,7 +55,7 @@ def create_config(raw: Optional[str], qpu: str) -> Config:
         else:
             raise typer.BadParameter(f"Missing a value for config key '{token}'")
 
-    parsed_config["hardware"] = qpu
+    parsed_config["qpu"] = qpu
     return Config.from_dict(parsed_config)
 
 

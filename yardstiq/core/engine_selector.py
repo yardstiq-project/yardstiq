@@ -1,8 +1,7 @@
-from yardstiq.object.workflow import Engine
 from yardstiq.object import Engine
-from yardstiq.engine import QallEngine
+from yardstiq.engine import Qall
 
-DEFAULT = QallEngine
+DEFAULT = Qall
 
 def select_engine() -> Engine | None:
     """Selects the yardstiq engine"""
