@@ -35,9 +35,9 @@ def algorithm(
         name = f"{problem}:{function.__name__}:{version}"
         version_ = f"{function.__name__}:{version}"
         return AlgorithmDef(
-            name=name,
-            problem=problem,
-            version=version_,
+            name=name.lower(),
+            problem=problem.lower(),
+            version=version_.lower(),
             function=wrapper,
             kwargs=metadata,
         )

@@ -26,16 +26,20 @@ def module(
         raise TypeError("Module 'name' must be a non-empty string when provided.")
 
     tags = tags or []
+    lst = []
+    for tag in tags:
+        lst.append(tag.lower())
+
     if not isinstance(version, str) or not version.strip():
         raise TypeError("Module must provide a non-empty version string.")
 
     def decorator_module(func: Callable):
         module_name = name if name else func.__name__
         module = ModuleDef(
-            name=module_name,
+            name=module_name.lower(),
             function=func,
-            version=version,
-            tags=tags,
+            version=version.lower(),
+            tags=lst,
             kwargs=kwargs,
         )
 
