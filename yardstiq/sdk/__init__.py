@@ -1,3 +1,3 @@
-from .module import Module
-from .algorithm import Algorithm
+from .module import module
+from .algorithm import algorithm
 from .store import Store

@@ -1,7 +1,7 @@
 from collections import defaultdict
 import json
 from yardstiq.object import Algorithm, Module
-
+from typing import Callable
 
 def create_module_dict(data: list) -> dict[str, list[Module]]:
     grouped: dict[str, list[Module]] = defaultdict(list)
@@ -22,7 +22,6 @@ def create_algorithm_dict(data: list) -> dict[str, list[Algorithm]]:
 def _module(data: tuple) -> Module:
     return Module(
         name=data[1],
-        function=None,
         version=data[2],
         tags=json.loads(data[4]) if data[4] else [],
         id=data[0],
@@ -35,7 +34,25 @@ def _algorithm(data: tuple) -> Algorithm:
         name=f"{data[1]}:{data[2]}",
         problem=data[1],
         version=data[2],
-        function=None,
         id=data[0],
         hash=data[3],
     )
+
+
+def determine_version(name: str, version: str, getter : Callable) -> str:
+    """Compute the next incremental patch suffix '<version>.<N>' for a module."""
+    base_version = version.strip()
+    if not base_version:
+        raise ValueError("Base version cannot be empty.")
+
+    lst = getter(name) or []
+    prefix = f"{base_version}."
+    max_index = -1
+
+    for elem in lst:
+        if elem.version.startswith(prefix):
+            suffix = elem.version[len(prefix):]
+            if suffix.isdigit():
+                max_index = max(max_index, int(suffix))
+
+    return f"{base_version}.{max_index + 1}"

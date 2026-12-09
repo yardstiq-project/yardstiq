@@ -24,7 +24,7 @@ class _StoreMeta(type):
             if not candidates:
                 raise KeyError(f"Can't find module '{name}' in store.")
 
-            if isinstance(selector, int):
+            if not isinstance(selector, bool) and isinstance(selector, int):
                 try:
                     return candidates[selector]
                 except IndexError as e:

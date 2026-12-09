@@ -4,15 +4,13 @@ from typing import Any, Callable, Optional
 
 
 @dataclass(frozen=True)
-class Algorithm:
+class AlgorithmDef:
     """Represents a registered Yardstiq algorithm."""
 
     name: str
     problem: str
     version: str
     function: Callable[..., Any]
-    hash: Optional[str] = None
-    id: Optional[str] = None
     kwargs: dict[str, Any] = field(default_factory=dict)
 
     @property
@@ -22,3 +20,14 @@ class Algorithm:
 
     def __call__(self, *args: Any, **call_kwargs: Any) -> Any:
         return self.function(*args, **call_kwargs)
+
+@dataclass(frozen=True)
+class Algorithm:
+    """Represents a registered Yardstiq algorithm."""
+
+    name: str
+    problem: str
+    version: str
+    hash: Optional[str]
+    id: Optional[str]
+

@@ -2,13 +2,13 @@ import tempfile
 from qall.core.registry import WorkflowSpec
 from qall.core import push_workflow_on_registry
 
-from yardstiq.object import Algorithm, Module
+from yardstiq.object import AlgorithmDef, ModuleDef
 from yardstiq.core.create_source import create_source, create_task
 
 
 def push_algorithm_qall(
     folder: str,
-    algorithm: Algorithm,
+    algorithm: AlgorithmDef,
     requirement: list[str],
 ) -> str:
     if not requirement:
@@ -37,7 +37,7 @@ def push_algorithm_qall(
     return dag.root_hash
 
 
-def push_module_qall(folder: str, module: Module, requirement: list[str]) -> str:
+def push_module_qall(folder: str, module: ModuleDef, requirement: list[str]) -> str:
     source = create_task([module], True)
     if source is None:
         raise ValueError("Error: create task didn't work")

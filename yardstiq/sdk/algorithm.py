@@ -1,12 +1,12 @@
 from functools import wraps
 from typing import Any, Callable
 
-from yardstiq.object import Algorithm, Module
+from yardstiq.object import AlgorithmDef, Module
 
 
 def algorithm(
     problem: str, version: str, **metadata: Any
-) -> Callable[[Callable[..., list[Module]]], Algorithm]:
+) -> Callable[[Callable[..., list[Module]]], AlgorithmDef]:
     """Decorator to wrap a functiontion as a Yardstiq Algorithm.
 
     Args:
@@ -17,11 +17,11 @@ def algorithm(
     if not isinstance(version, str) or not version.strip():
         raise TypeError("Algorithm must provide a non-empty version string.")
 
-    def decorator_algorithm(function: Callable[..., list[Module]]) -> Algorithm:
+    def decorator_algorithm(function: Callable[..., list[Module]]) -> AlgorithmDef:
         @wraps(function)
         def wrapper(*args: Any, **call_kwargs: Any) -> list[Module]:
             result = function(*args, **call_kwargs)
-            if not isinstance(result, list) or not all(
+            if not result or not isinstance(result, list) or not all(
                 isinstance(item, Module) for item in result
             ):
                 raise TypeError(
@@ -32,12 +32,11 @@ def algorithm(
 
         name = f"{problem}:{function.__name__}:{version}"
         version_ = f"{function.__name__}:{version}"
-        return Algorithm(
+        return AlgorithmDef(
             name=name,
             problem=problem,
             version=version_,
             function=wrapper,
-            hash=None,
             kwargs=metadata,
         )
 

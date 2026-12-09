@@ -1,7 +1,7 @@
 import json
 import uuid
-from yardstiq.object import Algorithm, Module
-from .utils import _algorithm, _module, create_algorithm_dict, create_module_dict
+from yardstiq.object import AlgorithmDef, Algorithm, ModuleDef, Module
+from .utils import _algorithm, _module, create_algorithm_dict, create_module_dict, determine_version
 import sqlite3
 
 LOCAL_DB = "local_ys.db"
@@ -31,28 +31,32 @@ CREATE TABLE IF NOT EXISTS modules (
 inst.commit()
 
 
-def add_algorithm(algorithm: Algorithm, hash_value: str) -> str | None:
+def add_algorithm(algorithm: AlgorithmDef, hash_value: str) -> str | None:
     if algorithm_hash_exists(hash_value):
         return None
+
+    version = determine_version(algorithm.name, algorithm.version, get_algorithms_by_problem)
 
     algo_uuid = str(uuid.uuid4())
     cursor.execute(
         "INSERT INTO algorithms (uuid, problem, version, hash) VALUES (?, ?, ?, ?)",
-        (algo_uuid, algorithm.problem, algorithm.version, hash_value),
+        (algo_uuid, algorithm.problem, version, hash_value),
     )
     cursor.connection.commit()
     return algo_uuid
 
 
-def add_module(module: Module, hash_value: str) -> str | None:
+def add_module(module: ModuleDef, hash_value: str) -> str | None:
     if module_hash_exists(hash_value):
         return None
+
+    version = determine_version(module.name, module.version, get_modules_by_name)
 
     tags = json.dumps(module.tags)
     module_uuid = str(uuid.uuid4())
     cursor.execute(
         "INSERT INTO modules (uuid, name, version, hash, tags) VALUES (?, ?, ?, ?, ?)",
-        (module_uuid, module.name, module.version, hash_value, tags),
+        (module_uuid, module.name, version, hash_value, tags),
     )
     cursor.connection.commit()
     return module_uuid
@@ -98,6 +102,8 @@ def delete_algorithm(algorithm_uuid: str) -> bool:
     return cursor.rowcount > 0
 
 
+
+
 def list_algorithm_uuid(algorithm_uuid: str) -> dict[str, list[Algorithm]]:
     cursor.execute(
         "SELECT uuid, problem, version, hash FROM algorithms WHERE uuid LIKE ?",
@@ -125,12 +131,18 @@ def list_modules() -> dict[str, list[Module]]:
 
 
 def get_algorithms_by_problem(problem: str) -> list[Algorithm]:
-    """Récupère toutes les versions d'algorithmes correspondant exactement au problème."""
     cursor.execute(
         "SELECT uuid, problem, version, hash FROM algorithms WHERE problem = ?",
         (problem,),
     )
     return [_algorithm(row) for row in cursor.fetchall()]
+
+def get_modules_by_name(name : str) -> list[Module]:
+    cursor.execute(
+        "SELECT uuid, name, version, hash, tags FROM modules WHERE name = ?",
+        (name,),
+    )
+    return [_module(row) for row in cursor.fetchall()]
 
 
 def get_module(module_uuid: str) -> Module | None:

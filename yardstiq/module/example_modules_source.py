@@ -4,7 +4,7 @@ import qiskit
 from qiskit import QuantumCircuit
 
 
-@module(tags=["dense"], requirements=["numpy"])
+@module(tags=["dense"],version="latest", requirements=["numpy"], min_qubits=2)
 def create_matrix(dataset):
     import numpy as np
 
@@ -18,7 +18,7 @@ def create_matrix(dataset):
     return matrix
 
 
-@module(tags=["QAOA", "circuit"], requirements=["qiskit", "numpy"])
+@module(tags=["QAOA", "circuit"], version="latest", requirements=["qiskit", "numpy"])
 def create_circuit(matrix):
     from qiskit.quantum_info import SparsePauliOp
     from qiskit.circuit.library import QAOAAnsatz
@@ -44,7 +44,7 @@ def create_circuit(matrix):
     return circuit
 
 
-@module()
+@module(version="latest")
 def dataset_loader(config=None):
     if config is None:
         return 5
@@ -53,6 +53,7 @@ def dataset_loader(config=None):
 
 
 @module(
+    version="latest",
     tags=["local"],
 )
 def data_loading(n: int | None, densite=0.5):
@@ -93,6 +94,7 @@ def data_loading(n: int | None, densite=0.5):
 
 
 @module(
+    version="latest",
     tags=["local"],
     requirements=["qiskit", "qiskit-aer"],
 )

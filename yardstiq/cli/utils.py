@@ -19,10 +19,10 @@ from yardstiq.database.data_base import (
     list_module_uuid,
 )
 from yardstiq.engine.qall_engine import collect_constraints
-from yardstiq.object import Algorithm, Module
+from yardstiq.object import AlgorithmDef, ModuleDef
 from yardstiq.object.config import Config
 
-ComponentT = TypeVar("ComponentT", Module, Algorithm)
+ComponentT = TypeVar("ComponentT", ModuleDef, AlgorithmDef)
 
 console = Console()
 err_console = Console(stderr=True)
@@ -96,12 +96,12 @@ def _load_objects(file_path: str, target_cls: type[ComponentT]) -> list[Componen
     return items
 
 
-def load_modules(file_path: str) -> list[Module]:
-    return _load_objects(file_path, Module)
+def load_modules(file_path: str) -> list[ModuleDef]:
+    return _load_objects(file_path, ModuleDef)
 
 
-def load_algorithms(file_path: str) -> list[Algorithm]:
-    return _load_objects(file_path, Algorithm)
+def load_algorithms(file_path: str) -> list[AlgorithmDef]:
+    return _load_objects(file_path, AlgorithmDef)
 
 
 def _fmt_availability(avail: ResourceAvailability) -> str:
