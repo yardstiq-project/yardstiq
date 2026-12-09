@@ -12,6 +12,7 @@ runner = CliRunner()
 
 # --- parse_extra_args ---
 
+
 def test_parse_extra_args_formats():
     args = [
         "--project-id=proj_123",
@@ -31,10 +32,13 @@ def test_parse_extra_args_formats():
 
 # --- provider CLI ---
 
+
 def test_provider_login_with_extra_args_and_registry(monkeypatch):
     mock_client = MagicMock()
     mock_client.get_credential_fields.return_value = []
-    monkeypatch.setattr(prov_cli_mod.qall.core, "get_provider_client_by_name", lambda name: mock_client)
+    monkeypatch.setattr(
+        prov_cli_mod.qall.core, "get_provider_client_by_name", lambda name: mock_client
+    )
     monkeypatch.setattr(prov_cli_mod, "login_provider_ys", lambda name, creds: True)
     mock_login_reg = MagicMock()
     monkeypatch.setattr(prov_cli_mod.qall.core, "login_registry", mock_login_reg)
@@ -65,8 +69,14 @@ def test_provider_login_prompts_for_missing_fields(monkeypatch):
     mock_client.get_credential_fields.return_value = [
         {"name": "token", "prompt": "Enter token", "hide_input": True}
     ]
-    monkeypatch.setattr(prov_cli_mod.qall.core, "get_provider_client_by_name", lambda name: mock_client)
-    monkeypatch.setattr(prov_cli_mod, "login_provider_ys", lambda name, creds: creds["token"] == "secret")
+    monkeypatch.setattr(
+        prov_cli_mod.qall.core, "get_provider_client_by_name", lambda name: mock_client
+    )
+    monkeypatch.setattr(
+        prov_cli_mod,
+        "login_provider_ys",
+        lambda name, creds: creds["token"] == "secret",
+    )
 
     result = runner.invoke(app, ["provider", "login", "ibm"], input="secret\n")
     assert result.exit_code == 0
@@ -87,6 +97,7 @@ def test_provider_logout_logged_in_and_already_out(monkeypatch):
 
 # --- resource CLI ---
 
+
 def test_resource_ls_error_and_success(monkeypatch):
     # Not connected -> exit code 1
     monkeypatch.setattr(res_cli_mod, "list_provider_resources", lambda local: None)
@@ -99,7 +110,9 @@ def test_resource_ls_error_and_success(monkeypatch):
     # Valid list -> exit code 0
     fake_res = [SimpleNamespace(name="local_qpu")]
     monkeypatch.setattr(res_cli_mod, "list_provider_resources", lambda local: fake_res)
-    monkeypatch.setattr(res_cli_mod, "list_resources_table", lambda lst: "RESOURCES_TABLE")
+    monkeypatch.setattr(
+        res_cli_mod, "list_resources_table", lambda lst: "RESOURCES_TABLE"
+    )
 
     res_ok = runner.invoke(app, ["resource", "ls", "-l"])
     assert res_ok.exit_code == 0
@@ -108,8 +121,12 @@ def test_resource_ls_error_and_success(monkeypatch):
 
 def test_resource_info_found_and_not_found(monkeypatch):
     fake_res = SimpleNamespace(name="qpu_target")
-    monkeypatch.setattr(res_cli_mod, "list_provider_resources", lambda local: [fake_res])
-    monkeypatch.setattr(res_cli_mod, "resource_renderable", lambda r: f"DETAILS:{r.name}")
+    monkeypatch.setattr(
+        res_cli_mod, "list_provider_resources", lambda local: [fake_res]
+    )
+    monkeypatch.setattr(
+        res_cli_mod, "resource_renderable", lambda r: f"DETAILS:{r.name}"
+    )
 
     res_ok = runner.invoke(app, ["resource", "info", "qpu_target", "--local"])
     assert res_ok.exit_code == 0

@@ -5,9 +5,11 @@ import yardstiq.core.create_workflow as cw
 
 
 def test_create_workflow_info_defaults(monkeypatch):
-    mock_wf_cls = MagicMock(side_effect=lambda i, c, l, cl: SimpleNamespace(
-        instance=i, config=c, local=l, classic_local=cl
-    ))
+    mock_wf_cls = MagicMock(
+        side_effect=lambda i, c, l, cl: SimpleNamespace(
+            instance=i, config=c, local=l, classic_local=cl
+        )
+    )
     monkeypatch.setattr(cw, "WorkflowInfo", mock_wf_cls)
 
     dummy_instance = SimpleNamespace(dataset="ds_1")

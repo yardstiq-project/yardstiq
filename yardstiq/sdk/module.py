@@ -28,7 +28,7 @@ def module(
     tags = tags or []
     if not isinstance(version, str) or not version.strip():
         raise TypeError("Module must provide a non-empty version string.")
-    
+
     def decorator_module(func: Callable):
         module_name = name if name else func.__name__
         module = ModuleDef(

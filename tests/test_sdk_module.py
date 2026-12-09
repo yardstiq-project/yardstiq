@@ -24,6 +24,7 @@ class TestModuleDecorator:
         with pytest.raises(
             TypeError, match="Decorator @module must be called with arguments"
         ):
+
             @module  # type: ignore[arg-type]
             def raw_fn():
                 return 1
@@ -32,6 +33,7 @@ class TestModuleDecorator:
         with pytest.raises(
             TypeError, match="Module must provide a non-empty version string"
         ):
+
             @module()
             def raw_fn():
                 return 1
@@ -40,6 +42,7 @@ class TestModuleDecorator:
         with pytest.raises(
             TypeError, match="Module must provide a non-empty version string"
         ):
+
             @module(tags=["cpu", "preprocessing"], retries=3)
             def normalize_graph(edges):
                 return edges

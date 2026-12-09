@@ -50,7 +50,9 @@ class TestStoreInstantiationAndGetItem:
         with pytest.raises(KeyError, match="Can't find module 'unknown' in store"):
             _ = Store["unknown"]
 
-    def test_getitem_ambiguous_multiple_versions_raises_key_error(self, sample_registry):
+    def test_getitem_ambiguous_multiple_versions_raises_key_error(
+        self, sample_registry
+    ):
         with pytest.raises(
             KeyError,
             match=r"Multiple versions found for 'ansatz' \(1\.0\.0, 1\.0\.1\)",
@@ -76,7 +78,9 @@ class TestStoreInstantiationAndGetItem:
         ):
             _ = Store["ansatz", "9.9.9"]
 
-    def test_getitem_tuple_with_missing_module_name_raises_key_error(self, sample_registry):
+    def test_getitem_tuple_with_missing_module_name_raises_key_error(
+        self, sample_registry
+    ):
         with pytest.raises(KeyError, match="Can't find module 'ghost' in store"):
             _ = Store["ghost", 0]
 
@@ -89,8 +93,14 @@ class TestStoreInstantiationAndGetItem:
             ("ansatz", "1.0.0", "extra"),
             ("ansatz", 1.5),
             ("ansatz", None),
-            ("ansatz", True),   # Boolean selector must be rejected despite bool subclassing int
-            ("ansatz", False),  # Boolean selector must be rejected despite bool subclassing int
+            (
+                "ansatz",
+                True,
+            ),  # Boolean selector must be rejected despite bool subclassing int
+            (
+                "ansatz",
+                False,
+            ),  # Boolean selector must be rejected despite bool subclassing int
         ],
     )
     def test_getitem_unsupported_key_format_raises_key_error(
@@ -110,7 +120,9 @@ class TestStoreGetAttr:
         with pytest.raises(AttributeError, match="Can't find module 'missing'"):
             _ = Store.missing
 
-        with pytest.raises(AttributeError, match="Multiple versions found for 'ansatz'"):
+        with pytest.raises(
+            AttributeError, match="Multiple versions found for 'ansatz'"
+        ):
             _ = Store.ansatz
 
 

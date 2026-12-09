@@ -9,8 +9,8 @@ from yardstiq.object import AlgorithmDef, ModuleDef
 from yardstiq.object.config import Config
 import yardstiq.cli.utils as cli_utils
 
-
 # --- Top-level callables so inspect.getsourcefile / co_firstlineno work cleanly ---
+
 
 def first_fn(x):
     return x
@@ -21,6 +21,7 @@ def second_fn(y):
 
 
 # --- Config parsing and debug output ---
+
 
 class TestCreateConfigAndDebug:
     def test_create_config_none_returns_default_with_qpu(self):
@@ -40,7 +41,9 @@ class TestCreateConfigAndDebug:
         assert cfg.compilation_parameters == "{opt:2}"
 
     def test_create_config_missing_value_raises_bad_parameter(self):
-        with pytest.raises(typer.BadParameter, match="Missing a value for config key 'max-shot'"):
+        with pytest.raises(
+            typer.BadParameter, match="Missing a value for config key 'max-shot'"
+        ):
             cli_utils.create_config("max-shot", "qpu_a")
 
     def test_debug_print_respects_flag(self, monkeypatch):
@@ -56,6 +59,7 @@ class TestCreateConfigAndDebug:
 
 
 # --- Dynamic file loading ---
+
 
 class TestLoaders:
     def test_load_modules_and_algorithms_sorted_by_line_number(self, tmp_path):
@@ -81,7 +85,9 @@ class TestLoaders:
         assert hasattr(py_mod, "algo_one")
         assert isinstance(loaded_mods, list)
 
-    def test_load_objects_filters_by_path_and_sorts_by_lineno(self, tmp_path, monkeypatch):
+    def test_load_objects_filters_by_path_and_sorts_by_lineno(
+        self, tmp_path, monkeypatch
+    ):
         file_a = tmp_path / "file_a.py"
         file_b = tmp_path / "file_b.py"
         file_a.write_text("# a\n", encoding="utf-8")
@@ -138,6 +144,7 @@ class TestLoaders:
 
 # --- Formatting and Rich renderables ---
 
+
 class TestFormattingAndRenderables:
     def test_format_component_id_and_hash(self):
         assert cli_utils.format_component_id("1234567890abcdef") == "12345678"
@@ -161,7 +168,9 @@ class TestFormattingAndRenderables:
         assert "dark_orange" in cli_utils._fmt_modality("analog")
         assert "dim" in cli_utils._fmt_modality("unknown")
 
-    def _make_sample_resource(self, name="qpu_1", qpu_type="physical", modality="gate_based"):
+    def _make_sample_resource(
+        self, name="qpu_1", qpu_type="physical", modality="gate_based"
+    ):
         qpu = SimpleNamespace(
             model_name="Eagle r3",
             type=SimpleNamespace(value=qpu_type),
@@ -197,7 +206,10 @@ class TestFormattingAndRenderables:
         r1 = self._make_sample_resource("qpu_phys", "physical", "gate_based")
         r2 = self._make_sample_resource("qpu_emu", "emulator", "analog")
         r2.price = SimpleNamespace(
-            price_per_hour=0.0, price_per_shot=0.0, price_per_circuit=0.0, currency="EUR"
+            price_per_hour=0.0,
+            price_per_shot=0.0,
+            price_per_circuit=0.0,
+            currency="EUR",
         )
 
         renderable = cli_utils.resource_renderable(r1)
@@ -207,39 +219,45 @@ class TestFormattingAndRenderables:
         assert table.row_count == 2
 
     def test_algorithm_and_module_info_found_and_not_found(self, monkeypatch):
-        monkeypatch.setattr(cli_utils, "collect_constraints", lambda h, c: c.update({"min_qubits": 8}))
+        monkeypatch.setattr(
+            cli_utils, "collect_constraints", lambda h, c: c.update({"min_qubits": 8})
+        )
         monkeypatch.setattr(
             cli_utils,
             "list_algorithm_uuid",
-            lambda uid: {
-                "tsp": [
-                    SimpleNamespace(
-                        id="algo-uuid-1",
-                        name="tsp:solver:1.0",
-                        version="solver:1.0",
-                        hash="hash_a",
-                    )
-                ]
-            }
-            if uid == "algo-uuid-1"
-            else {},
+            lambda uid: (
+                {
+                    "tsp": [
+                        SimpleNamespace(
+                            id="algo-uuid-1",
+                            name="tsp:solver:1.0",
+                            version="solver:1.0",
+                            hash="hash_a",
+                        )
+                    ]
+                }
+                if uid == "algo-uuid-1"
+                else {}
+            ),
         )
         monkeypatch.setattr(
             cli_utils,
             "list_module_uuid",
-            lambda uid: {
-                "prep": [
-                    SimpleNamespace(
-                        id="mod-uuid-1",
-                        name="prep",
-                        version="1.0.0",
-                        hash=None,
-                        tags=["cpu"],
-                    )
-                ]
-            }
-            if uid == "mod-uuid-1"
-            else {},
+            lambda uid: (
+                {
+                    "prep": [
+                        SimpleNamespace(
+                            id="mod-uuid-1",
+                            name="prep",
+                            version="1.0.0",
+                            hash=None,
+                            tags=["cpu"],
+                        )
+                    ]
+                }
+                if uid == "mod-uuid-1"
+                else {}
+            ),
         )
 
         assert cli_utils.algorithm_info("algo-uuid-1") is not None
@@ -249,6 +267,7 @@ class TestFormattingAndRenderables:
 
 
 # --- DB helper workflows ---
+
 
 class TestDbHelpers:
     def test_add_to_db_success_with_transform(self, tmp_path):
@@ -304,7 +323,9 @@ class TestDbHelpers:
 
     def test_clear_delete_and_show_db_info(self):
         cleared = []
-        cli_utils.clear_db(yes=True, clear_fn=lambda: cleared.append(True), label="module")
+        cli_utils.clear_db(
+            yes=True, clear_fn=lambda: cleared.append(True), label="module"
+        )
         assert cleared == [True]
 
         cli_utils.delete_in_db("id-1", delete_fn=lambda tid: True, label="module")
@@ -312,7 +333,11 @@ class TestDbHelpers:
             cli_utils.delete_in_db("id-2", delete_fn=lambda tid: False, label="module")
         assert exc_del_fail.value.exit_code == 1
 
-        cli_utils.show_db_info("id-1", info_fn=lambda tid: "rendered_info", label="module")
+        cli_utils.show_db_info(
+            "id-1", info_fn=lambda tid: "rendered_info", label="module"
+        )
         with pytest.raises(typer.Exit) as exc_info_fail:
-            cli_utils.show_db_info("id-missing", info_fn=lambda tid: None, label="module")
+            cli_utils.show_db_info(
+                "id-missing", info_fn=lambda tid: None, label="module"
+            )
         assert exc_info_fail.value.exit_code == 1

@@ -1,7 +1,13 @@
 import json
 import uuid
 from yardstiq.object import AlgorithmDef, Algorithm, ModuleDef, Module
-from .utils import _algorithm, _module, create_algorithm_dict, create_module_dict, determine_version
+from .utils import (
+    _algorithm,
+    _module,
+    create_algorithm_dict,
+    create_module_dict,
+    determine_version,
+)
 import sqlite3
 
 LOCAL_DB = "local_ys.db"
@@ -35,7 +41,9 @@ def add_algorithm(algorithm: AlgorithmDef, hash_value: str) -> str | None:
     if algorithm_hash_exists(hash_value):
         return None
 
-    version = determine_version(algorithm.name, algorithm.version, get_algorithms_by_problem)
+    version = determine_version(
+        algorithm.name, algorithm.version, get_algorithms_by_problem
+    )
 
     algo_uuid = str(uuid.uuid4())
     cursor.execute(
@@ -102,8 +110,6 @@ def delete_algorithm(algorithm_uuid: str) -> bool:
     return cursor.rowcount > 0
 
 
-
-
 def list_algorithm_uuid(algorithm_uuid: str) -> dict[str, list[Algorithm]]:
     cursor.execute(
         "SELECT uuid, problem, version, hash FROM algorithms WHERE uuid LIKE ?",
@@ -137,7 +143,8 @@ def get_algorithms_by_problem(problem: str) -> list[Algorithm]:
     )
     return [_algorithm(row) for row in cursor.fetchall()]
 
-def get_modules_by_name(name : str) -> list[Module]:
+
+def get_modules_by_name(name: str) -> list[Module]:
     cursor.execute(
         "SELECT uuid, name, version, hash, tags FROM modules WHERE name = ?",
         (name,),

@@ -4,7 +4,7 @@ import qiskit
 from qiskit import QuantumCircuit
 
 
-@module(tags=["dense"],version="latest", requirements=["numpy"], min_qubits=2)
+@module(tags=["dense"], version="latest", requirements=["numpy"], min_qubits=2)
 def create_matrix(dataset):
     import numpy as np
 

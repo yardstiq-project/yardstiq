@@ -4,8 +4,8 @@ import pytest
 
 import yardstiq.core.create_source as cs
 
-
 # --- Dummy functions defined at module level so inspect.getsource() can read them ---
+
 
 def dummy_decorator(fn):
     return fn
@@ -48,6 +48,7 @@ def make_module(
 
 # --- Unit tests for helper functions ---
 
+
 class TestHelpers:
     def test_format_kwargs_empty_or_none(self):
         assert cs._format_kwargs(None) == ""
@@ -72,6 +73,7 @@ class TestHelpers:
 
 
 # --- Unit tests for AST decorator removal ---
+
 
 class TestRemoveModuleDecorator:
     @pytest.mark.parametrize(
@@ -115,6 +117,7 @@ class TestRemoveModuleDecorator:
 
 # --- Unit tests for code generation ---
 
+
 class TestCodeGeneration:
     def test_create_task_standard_and_entrypoint(self):
         m1 = make_module(
@@ -133,7 +136,7 @@ class TestCodeGeneration:
         assert "@qall.task()\n@dummy_decorator\ndef sample_step_two(x):" in code
         assert "@module" not in code
         assert code.endswith("\n\n")
-        ast.parse(code)  
+        ast.parse(code)
 
         entry_code = cs.create_task([m1], entrypoint=True)
         assert "@qall.task(entrypoint=True, retries=2)" in entry_code
@@ -189,7 +192,10 @@ class TestCodeGeneration:
         code = cs.create_source([unreg, reg, unreg_fallback])
 
         assert "@qall.task(cpus=4)\ndef sample_step_one(x):" in code
-        assert "@qall.task(memory='2GB')\n@dummy_decorator\ndef sample_step_two(x):" in code
+        assert (
+            "@qall.task(memory='2GB')\n@dummy_decorator\ndef sample_step_two(x):"
+            in code
+        )
         assert "\n\n\n@qall.workflow()\ndef source(config):" in code
         assert "    res = sample_step_one(res)" in code
         assert "    res = qall.run('hash_999', res)" in code

@@ -21,6 +21,7 @@ class AlgorithmDef:
     def __call__(self, *args: Any, **call_kwargs: Any) -> Any:
         return self.function(*args, **call_kwargs)
 
+
 @dataclass(frozen=True)
 class Algorithm:
     """Represents a registered Yardstiq algorithm."""
@@ -30,4 +31,3 @@ class Algorithm:
     version: str
     hash: Optional[str]
     id: Optional[str]
-

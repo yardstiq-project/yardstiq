@@ -4,10 +4,10 @@ from unittest.mock import MagicMock
 
 import yardstiq.registry.push_qall as pq
 
-
 # --- Helpers ---
 
 from yardstiq.object import AlgorithmDef
+
 
 def make_algorithm_def(problem="tsp", version="solver:1.0", modules=None, kwargs=None):
     mods = modules or []
@@ -18,6 +18,7 @@ def make_algorithm_def(problem="tsp", version="solver:1.0", modules=None, kwargs
         function=lambda _: mods,
         kwargs=kwargs if kwargs is not None else {"shots": 512},
     )
+
 
 def make_module_def(name="step_one", version="1.0"):
     return SimpleNamespace(
@@ -31,6 +32,7 @@ def make_module_def(name="step_one", version="1.0"):
 
 
 # --- Tests for push_algorithm_qall ---
+
 
 class TestPushAlgorithmQall:
     def test_pushes_generated_algorithm_source_and_returns_root_hash(
@@ -75,7 +77,9 @@ class TestPushAlgorithmQall:
 
         monkeypatch.setattr(pq, "create_source", fake_create_source)
         monkeypatch.setattr(pq, "WorkflowSpec", FakeWorkflowSpec)
-        monkeypatch.setattr(pq, "push_workflow_on_registry", fake_push_workflow_on_registry)
+        monkeypatch.setattr(
+            pq, "push_workflow_on_registry", fake_push_workflow_on_registry
+        )
 
         root_hash = pq.push_algorithm_qall(
             folder=str(tmp_path),
@@ -87,7 +91,9 @@ class TestPushAlgorithmQall:
         assert len(captured_files) == 1
 
         written_code = captured_files[0]
-        assert written_code.startswith("import qall\nimport qiskit\nimport numpy\nimport scipy\n\n")
+        assert written_code.startswith(
+            "import qall\nimport qiskit\nimport numpy\nimport scipy\n\n"
+        )
         assert "def source(config):" in written_code
 
         # Temp file must be located inside `folder` and automatically deleted on exit
@@ -129,6 +135,7 @@ class TestPushAlgorithmQall:
 
 # --- Tests for push_module_qall ---
 
+
 class TestPushModuleQall:
     def test_pushes_generated_task_source_and_returns_root_hash(
         self, monkeypatch, tmp_path
@@ -140,7 +147,9 @@ class TestPushModuleQall:
         def fake_create_task(modules, entrypoint):
             assert modules == [mod]
             assert entrypoint is True
-            return "@qall.task(entrypoint=True)\ndef ansatz_builder(x):\n    return x\n\n"
+            return (
+                "@qall.task(entrypoint=True)\ndef ansatz_builder(x):\n    return x\n\n"
+            )
 
         class FakeSpec:
             def __init__(self, file_path):
@@ -163,7 +172,9 @@ class TestPushModuleQall:
 
         assert root_hash == "mod_root_hash_xyz"
         assert len(written) == 1
-        assert written[0].startswith("import qall\nimport networkx\n\n@qall.task(entrypoint=True)")
+        assert written[0].startswith(
+            "import qall\nimport networkx\n\n@qall.task(entrypoint=True)"
+        )
         assert push_kwargs["workflow_name"] == "ansatz_builder"
         assert push_kwargs["workflow_version"] == "2.0"
         assert push_kwargs["local_only"] is True

@@ -68,8 +68,8 @@ class TestDetermineVersion:
             SimpleNamespace(version="1.0.0"),
             SimpleNamespace(version="1.0.3"),
             SimpleNamespace(version="1.0.1"),
-            SimpleNamespace(version="2.0.9"),  
-            SimpleNamespace(version="1.0.beta"), 
+            SimpleNamespace(version="2.0.9"),
+            SimpleNamespace(version="1.0.beta"),
         ]
         version = utils.determine_version("mod_a", " 1.0 ", getter=lambda _: existing)
         assert version == "1.0.4"

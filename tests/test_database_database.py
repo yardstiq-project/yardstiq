@@ -46,7 +46,6 @@ def make_algo_def(name="tsp", problem="tsp", version="1.0"):
     return SimpleNamespace(name=name, problem=problem, version=version)
 
 
-
 def test_add_and_get_module():
     mod_def = make_module_def(name="encoder", version="1.2", tags=["nlp"])
     mod_uuid = db.add_module(mod_def, "hash_mod_1")
@@ -108,7 +107,9 @@ def test_delete_module_not_found_raises_lookup_error():
 
 
 def test_delete_module_ambiguous_prefix_raises_value_error(monkeypatch):
-    uuids = iter(["aaaa1111-0000-0000-0000-000000000001", "aaaa1111-0000-0000-0000-000000000002"])
+    uuids = iter(
+        ["aaaa1111-0000-0000-0000-000000000001", "aaaa1111-0000-0000-0000-000000000002"]
+    )
     monkeypatch.setattr(uuid, "uuid4", lambda: next(uuids))
 
     db.add_module(make_module_def(name="m1"), "h1")
@@ -116,7 +117,6 @@ def test_delete_module_ambiguous_prefix_raises_value_error(monkeypatch):
 
     with pytest.raises(ValueError, match="Ambiguous UUID"):
         db.delete_module("aaaa1111")
-
 
 
 def test_add_and_get_algorithm():

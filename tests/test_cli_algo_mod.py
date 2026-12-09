@@ -11,6 +11,7 @@ runner = CliRunner()
 
 # --- algorithm CLI ---
 
+
 def test_algorithm_ls_empty_and_populated(monkeypatch):
     monkeypatch.setattr(algo_cli_mod, "list_algorithms", lambda: {})
     res_empty = runner.invoke(app, ["algorithm", "ls"])
@@ -19,7 +20,9 @@ def test_algorithm_ls_empty_and_populated(monkeypatch):
 
     catalog = {
         "tsp": [
-            SimpleNamespace(id="uuid-1111-2222", name="tsp:greedy:1.0", hash="hash_abc"),
+            SimpleNamespace(
+                id="uuid-1111-2222", name="tsp:greedy:1.0", hash="hash_abc"
+            ),
             SimpleNamespace(id=None, name="tsp:exact:1.0", hash=None),
         ]
     }
@@ -46,7 +49,12 @@ def test_algorithm_add_clear_delete_and_info(monkeypatch, tmp_path):
     monkeypatch.setattr(algo_cli_mod, "delete_in_db", mock_delete_in_db)
     monkeypatch.setattr(algo_cli_mod, "show_db_info", mock_show_db_info)
 
-    assert runner.invoke(app, ["algorithm", "add", "tsp", str(algo_file), "-r", "scipy"]).exit_code == 0
+    assert (
+        runner.invoke(
+            app, ["algorithm", "add", "tsp", str(algo_file), "-r", "scipy"]
+        ).exit_code
+        == 0
+    )
     mock_add_to_db.assert_called_once()
     assert mock_add_to_db.call_args.kwargs["requirements"] == ["scipy"]
 
@@ -61,6 +69,7 @@ def test_algorithm_add_clear_delete_and_info(monkeypatch, tmp_path):
 
 
 # --- module CLI ---
+
 
 def test_module_ls_empty_and_populated(monkeypatch):
     monkeypatch.setattr(mod_cli_mod, "list_modules", lambda: {})
@@ -101,7 +110,10 @@ def test_module_add_clear_info_and_delete(monkeypatch, tmp_path):
     monkeypatch.setattr(mod_cli_mod, "show_db_info", mock_show_db_info)
     monkeypatch.setattr(mod_cli_mod, "delete_in_db", mock_delete_in_db)
 
-    assert runner.invoke(app, ["module", "add", str(mod_file), "-r", "qiskit"]).exit_code == 0
+    assert (
+        runner.invoke(app, ["module", "add", str(mod_file), "-r", "qiskit"]).exit_code
+        == 0
+    )
     mock_add_to_db.assert_called_once()
 
     assert runner.invoke(app, ["module", "clear", "-y"]).exit_code == 0

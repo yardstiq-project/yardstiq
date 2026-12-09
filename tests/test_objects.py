@@ -13,7 +13,6 @@ from yardstiq.object.module import Module, ModuleDef
 from yardstiq.object.workflow import WorkflowInfo, WorkflowRun
 
 
-
 def sample_callable(x: int, y: int = 1) -> int:
     return x + y
 
@@ -32,6 +31,7 @@ def wrapped_callable(val: str) -> str:
 
 
 # --- 1. algorithm.py ---
+
 
 class TestAlgorithmObjects:
     def test_algorithm_def_creation_call_and_immutability(self):
@@ -67,7 +67,9 @@ class TestAlgorithmObjects:
     def test_algorithm_def_path_falls_back_to_co_filename_on_exec(self):
         # Dynamically compiled function has no physical source file on disk
         namespace: dict = {}
-        code_obj = compile("def dyn_fn(x):\n    return x * 2\n", "<dynamic_algo>", "exec")
+        code_obj = compile(
+            "def dyn_fn(x):\n    return x * 2\n", "<dynamic_algo>", "exec"
+        )
         exec(code_obj, namespace)
 
         algo_def = AlgorithmDef(
@@ -101,9 +103,12 @@ class TestAlgorithmObjects:
 
 # --- 2. compatibility.py ---
 
+
 class TestCompatibility:
     def test_compatibility_creation_and_frozen(self):
-        algo = Algorithm(name="vqe:1.0", problem="vqe", version="1.0", hash="h1", id="id1")
+        algo = Algorithm(
+            name="vqe:1.0", problem="vqe", version="1.0", hash="h1", id="id1"
+        )
         constraints = {"min_qubits": ("4", "20", "[bold green]OK[/bold green]")}
 
         comp = Compatibility(
@@ -123,6 +128,7 @@ class TestCompatibility:
 
 
 # --- 3. config.py ---
+
 
 class TestConfig:
     def test_config_defaults_and_dict_isolation(self):
@@ -160,23 +166,30 @@ class TestConfig:
         assert cfg.compilation_parameters == {"optimization_level": 3}
 
     def test_from_dict_warns_and_ignores_unsupported_keys(self):
-        with pytest.warns(UserWarning, match="Passed config parameter is not supported: unknown_param"):
+        with pytest.warns(
+            UserWarning, match="Passed config parameter is not supported: unknown_param"
+        ):
             cfg = Config.from_dict({"max-shot": 250, "unknown-param": "ignored"})
 
         assert cfg.max_shot == 250
         assert not hasattr(cfg, "unknown_param")
 
     def test_from_dict_raises_bad_parameter_on_invalid_integer(self):
-        with pytest.raises(typer.BadParameter, match="Config parameter max_shot must be an integer"):
+        with pytest.raises(
+            typer.BadParameter, match="Config parameter max_shot must be an integer"
+        ):
             Config.from_dict({"max-shot": "not_an_int"})
 
 
 # --- 4. dataset.py ---
 
+
 class TestDataset:
     def test_dataset_stores_arbitrary_content(self):
         payload = {"graph_edges": [(0, 1), (1, 2)]}
-        ds = Dataset(name="karate_club", hash="ds_hash", version="1.0.0", content=payload)
+        ds = Dataset(
+            name="karate_club", hash="ds_hash", version="1.0.0", content=payload
+        )
 
         assert ds.name == "karate_club"
         assert ds.hash == "ds_hash"
@@ -188,6 +201,7 @@ class TestDataset:
 
 
 # --- 5. engine.py ---
+
 
 class TestEngineABC:
     def test_engine_cannot_be_instantiated_directly(self):
@@ -248,6 +262,7 @@ class TestEngineABC:
 
 # --- 6. instance.py ---
 
+
 class TestInstance:
     @pytest.mark.parametrize("problem", PROBLEM_LIST)
     def test_supported_problems_succeed(self, problem):
@@ -266,6 +281,7 @@ class TestInstance:
 
 
 # --- 7. module.py ---
+
 
 class TestModuleObjects:
     def test_module_defaults_and_immutability(self):
@@ -316,6 +332,7 @@ class TestModuleObjects:
 
 
 # --- 8. workflow.py ---
+
 
 class TestWorkflowObjects:
     def test_workflow_info_and_workflow_run(self):

@@ -17,7 +17,9 @@ def test_root_no_args_shows_help():
 
 
 def test_run_rejects_mutually_exclusive_local_flags():
-    result = runner.invoke(app, ["run", "tsp", "data.json", "qpu_1", "--local", "--classic-local"])
+    result = runner.invoke(
+        app, ["run", "tsp", "data.json", "qpu_1", "--local", "--classic-local"]
+    )
     assert result.exit_code == 1
     assert "Please choose between '--local' and '--classic-local'." in result.output
 
@@ -43,7 +45,9 @@ def test_run_success_prints_artefacts(monkeypatch, tmp_path):
     fake_engine.find_resource.return_value = fake_resource
     fake_engine.resource_summary.return_value = [("Name:", "qpu_1")]
     fake_engine.compatibility_check.return_value = [
-        SimpleNamespace(name="tsp:greedy:1.0", status=True, constraints={}, algorithm=fake_algo)
+        SimpleNamespace(
+            name="tsp:greedy:1.0", status=True, constraints={}, algorithm=fake_algo
+        )
     ]
     fake_engine.select_algorithm.return_value = fake_algo
     fake_engine.run.return_value = fake_output
@@ -82,8 +86,12 @@ def test_init_command_success_and_error(monkeypatch, tmp_path):
 
     monkeypatch.setattr(main_mod, "LIST_MODULES", [m_item])
     monkeypatch.setattr(main_mod, "LIST_ALGORITHMS", [a_item])
-    monkeypatch.setattr(main_mod, "push_module_qall", lambda folder, item, reqs: "m_hash")
-    monkeypatch.setattr(main_mod, "push_algorithm_qall", lambda folder, item, reqs: "a_hash")
+    monkeypatch.setattr(
+        main_mod, "push_module_qall", lambda folder, item, reqs: "m_hash"
+    )
+    monkeypatch.setattr(
+        main_mod, "push_algorithm_qall", lambda folder, item, reqs: "a_hash"
+    )
     monkeypatch.setattr(main_mod, "add_module", lambda item, h: "mod_uuid")
     monkeypatch.setattr(main_mod, "add_algorithm", lambda item, h: "algo_uuid")
 

@@ -21,8 +21,10 @@ def algorithm(
         @wraps(function)
         def wrapper(*args: Any, **call_kwargs: Any) -> list[Module]:
             result = function(*args, **call_kwargs)
-            if not result or not isinstance(result, list) or not all(
-                isinstance(item, Module) for item in result
+            if (
+                not result
+                or not isinstance(result, list)
+                or not all(isinstance(item, Module) for item in result)
             ):
                 raise TypeError(
                     f"Algorithm '{function.__name__}' must return a list containing Module instances, "

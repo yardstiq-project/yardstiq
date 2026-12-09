@@ -3,6 +3,7 @@ import json
 from yardstiq.object import Algorithm, Module
 from typing import Callable
 
+
 def create_module_dict(data: list) -> dict[str, list[Module]]:
     grouped: dict[str, list[Module]] = defaultdict(list)
     for row in data:
@@ -39,7 +40,7 @@ def _algorithm(data: tuple) -> Algorithm:
     )
 
 
-def determine_version(name: str, version: str, getter : Callable) -> str:
+def determine_version(name: str, version: str, getter: Callable) -> str:
     """Compute the next incremental patch suffix '<version>.<N>' for a module."""
     base_version = version.strip()
     if not base_version:
@@ -51,7 +52,7 @@ def determine_version(name: str, version: str, getter : Callable) -> str:
 
     for elem in lst:
         if elem.version.startswith(prefix):
-            suffix = elem.version[len(prefix):]
+            suffix = elem.version[len(prefix) :]
             if suffix.isdigit():
                 max_index = max(max_index, int(suffix))
 
