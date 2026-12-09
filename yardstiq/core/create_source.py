@@ -103,7 +103,6 @@ def create_source(
             raw_source = inspect.getsource(module.function)
             source = remove_module_decorator(raw_source)
 
-            # NOTE : Vérifie si ton objet Module utilise `kwargs` ou `qall_args`
             module_kwargs = (
                 getattr(module, "qall_args", None)
                 or getattr(module, "kwargs", {})

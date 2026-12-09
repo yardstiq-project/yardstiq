@@ -1,7 +1,7 @@
 from yardstiq.cli.main_cli import run
 import typer
 from typer.testing import CliRunner
-from yardstiq.cli.main_cli import app  # import your Typer app
+from yardstiq.cli.main_cli import app
 
 runner = CliRunner()
 

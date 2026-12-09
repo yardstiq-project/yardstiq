@@ -42,7 +42,6 @@ class Config:
                             f"Config parameter {key} must be an integer, got {val}"
                         )
                 else:
-                    # This part needs further discussions
                     filtered[key] = val
             else:
                 warnings.warn(f"Passed config parameter is not supported: {key}")

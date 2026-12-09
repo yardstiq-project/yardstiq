@@ -10,5 +10,5 @@ def create_workflow_info(
     classic_local: bool = False,
 ) -> WorkflowInfo:
     """Creates the structure needed to run the instance"""
-  
+
     return WorkflowInfo(instance, config, local, classic_local)

@@ -198,7 +198,9 @@ class Qall(Engine):
         if key.startswith("max"):
             return bool(available <= required)
         if isinstance(required, Collection) and not isinstance(required, (str, bytes)):
-            if isinstance(available, Collection) and not isinstance(available, (str, bytes)):
+            if isinstance(available, Collection) and not isinstance(
+                available, (str, bytes)
+            ):
                 return set(required).issubset(set(available))
             return False
         return bool(available == required)
@@ -302,7 +304,6 @@ def collect_constraints(
         elif isinstance(val, (list, set, tuple)) and isinstance(
             constraints[key], (list, set, tuple)
         ):
-            # Merge collection constraints (e.g. union of required gatesets across sub-tasks)
             merged = list(dict.fromkeys([*constraints[key], *val]))
             constraints[key] = merged
 
