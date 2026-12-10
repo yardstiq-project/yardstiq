@@ -2,7 +2,7 @@
 
 **Yardstiq** is a Python CLI (`ys`) and SDK for **application-level quantum benchmarking**.
 
-Built on the **Quark** benchmarking philosophy, Yardstiq introduces a dedicated execution **Engine** powered by **Qall**. It enables quantum developers and researchers to evaluate domain-specific problems across versioned algorithms, reusable modules, local quantum emulators, and remote Quantum Processing Units (QPUs).
+Inspired by the **[QUARK](https://github.com/QUARK-framework/QUARK)** benchmarking philosophy, Yardstiq introduces a dedicated execution **Engine** currently powered by **[Qall](https://github.com/qall-project/qall)**. It enables quantum developers and researchers to evaluate domain-specific problems across versioned algorithms, reusable modules, local quantum emulators, and remote Quantum Processing Units (QPUs).
 
 ---
 
@@ -16,10 +16,20 @@ Built on the **Quark** benchmarking philosophy, Yardstiq introduces a dedicated 
 * **Configuration**: Runtime and compilation hyperparameters passed at execution time (e.g., `-c "max-shot 10"`).
 
 ### Execution & Engine Objects
-* **Store**: Central registry of reusable **Modules** backed by a local database and synchronized with the content-addressed **Qall Registry**.
+* **Store**: Central registry of reusable **Modules** backed by a local database and synchronized with the content-addressed **[Qall](https://github.com/qall-project/qall) Registry**.
 * **Resource**: Target compute backend (physical QPU or local/cloud emulator) executing workflow tasks.
 * **Provider**: Cloud or local execution service authenticated via `ys provider login`.
 * **Workflow Run**: End-to-end execution of an *Instance + Configuration + Algorithm* on a compatible *Resource*, validating hardware constraints and producing reproducible artefacts.
+
+---
+
+## Ecosystem & Roadmap
+
+While Yardstiq currently relies on **[Qall](https://github.com/qall-project/qall)** as its primary execution engine, its architecture is designed for modularity and broader ecosystem interoperability:
+
+* **[QUARK](https://github.com/QUARK-framework/QUARK) Compatibility** *(Planned — not yet implemented)*: Direct compatibility with the QUARK framework is on our roadmap to bridge modules, problem definitions, and application-level benchmarking workflows.
+* **Pluggable Execution Engines**: Decoupling the engine layer to support execution backends beyond [Qall](https://github.com/qall-project/qall).
+* **Additional Benchmarking Tools**: Future integration with established quantum benchmarking suites such as **[MQT Bench](https://github.com/munich-quantum-toolkit/bench)**.
 
 ---
 
