@@ -50,10 +50,11 @@ class TestPushAlgorithmQall:
         captured_specs = []
         captured_push_calls = []
 
-        def fake_create_source(modules, args):
+        def fake_create_source(modules, name, args):
             assert modules == [m1]
+            assert name == algo.name
             assert args == {"backend": "sim"}
-            return "def source(config):\n    return (config, config)\n"
+            return f"def {name}(config):\n    return (config, config)\n"
 
         class FakeWorkflowSpec:
             def __init__(self, file_path):
@@ -94,7 +95,7 @@ class TestPushAlgorithmQall:
         assert written_code.startswith(
             "import qall\nimport qiskit\nimport numpy\nimport scipy\n\n"
         )
-        assert "def source(config):" in written_code
+        assert f"def {algo.name}(config):" in written_code
 
         # Temp file must be located inside `folder` and automatically deleted on exit
         temp_path = Path(captured_specs[0])
@@ -119,7 +120,9 @@ class TestPushAlgorithmQall:
                 self.file_path = file_path
                 written.append(Path(file_path).read_text(encoding="utf-8"))
 
-        monkeypatch.setattr(pq, "create_source", lambda mods, args: "# workflow\n")
+        monkeypatch.setattr(
+            pq, "create_source", lambda mods, name, args: "# workflow\n"
+        )
         monkeypatch.setattr(pq, "WorkflowSpec", FakeSpec)
         monkeypatch.setattr(
             pq,

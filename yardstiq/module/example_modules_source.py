@@ -100,7 +100,7 @@ def data_loading(n: int | None, densite=0.5):
 )
 def run_circuit(circuit):
     import qiskit
-    
+
     data: qiskit.QuantumCircuit = circuit
     res = qall.sample(data, 30)
     return dict(res.get_counts())

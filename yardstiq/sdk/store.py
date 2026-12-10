@@ -64,7 +64,7 @@ class Store(metaclass=_StoreMeta):
 
         if name is None:
             raise KeyError(f"Error: Bad usage of list, please provide a name")
-        
+
         candidates = modules_by_name.get(name, [])
         if version is not None:
             candidates = [m for m in candidates if m.version == version]

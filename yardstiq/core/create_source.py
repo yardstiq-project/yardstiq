@@ -64,6 +64,7 @@ def create_task(modules: list[Module], entrypoint: bool = False) -> str:
 
 def create_source(
     modules: list[Module],
+    name: str,
     args: dict[str, Any] | None = None,
 ) -> str:
     func_defs = []
@@ -71,7 +72,7 @@ def create_source(
 
     core_lines = [
         f"@qall.workflow({qall_args})",
-        "def source(config):",
+        f"def {name}(config):",
         "    res = config",
     ]
 

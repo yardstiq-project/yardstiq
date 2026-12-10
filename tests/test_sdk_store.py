@@ -127,12 +127,11 @@ class TestStoreGetAttr:
 
 
 class TestStoreList:
-    def test_list_without_filters_returns_all_modules(self, sample_registry):
-        assert Store.list() == [
-            sample_registry["prep"],
-            sample_registry["ansatz_v1"],
-            sample_registry["ansatz_v2"],
-        ]
+    def test_list_without_name_raises_error(self, sample_registry):
+        with pytest.raises(TypeError):
+            Store.list()  # type: ignore[call-arg]
+        with pytest.raises(KeyError, match="Bad usage of list"):
+            Store.list(None)  # type: ignore[arg-type]
 
     def test_list_filtered_by_name(self, sample_registry):
         assert Store.list(name="ansatz") == [
@@ -142,22 +141,21 @@ class TestStoreList:
         assert Store.list(name="nonexistent") == []
 
     def test_list_filtered_by_version(self, sample_registry):
-        assert Store.list(version="1.0.0") == [
-            sample_registry["prep"],
+        assert Store.list("ansatz", version="1.0.0") == [
             sample_registry["ansatz_v1"],
         ]
-        assert Store.list(version="9.9.9") == []
+        assert Store.list("ansatz", version="9.9.9") == []
 
     def test_list_filtered_by_tags_subset(self, sample_registry):
-        assert Store.list(tags=["qpu"]) == [
+        assert Store.list("ansatz", tags=["qpu"]) == [
             sample_registry["ansatz_v1"],
             sample_registry["ansatz_v2"],
         ]
-        assert Store.list(tags=["qpu", "optimized"]) == [
+        assert Store.list("ansatz", tags=["qpu", "optimized"]) == [
             sample_registry["ansatz_v2"],
         ]
-        assert len(Store.list(tags=[])) == 3
-        assert Store.list(tags=["gpu"]) == []
+        assert len(Store.list("ansatz", tags=[])) == 2
+        assert Store.list("ansatz", tags=["gpu"]) == []
 
     def test_list_combined_name_version_and_tags_filters(self, sample_registry):
         assert Store.list(name="ansatz", version="1.0.0", tags=["qaoa"]) == [

@@ -142,12 +142,11 @@ class TestCodeGeneration:
         assert "@qall.task(entrypoint=True, retries=2)" in entry_code
         ast.parse(entry_code)
 
-
     def test_create_source_all_registered_omits_task_block(self):
         m1 = make_module(name="reg_1", mod_hash="h_111")
         m2 = make_module(name="reg_2", mod_hash="h_222")
 
-        code = cs.create_source([m1, m2], args={"timeout": 60})
+        code = cs.create_source([m1, m2], name="source", args={"timeout": 60})
 
         assert "@qall.task" not in code
         assert code.startswith("@qall.workflow(timeout=60)\n")
@@ -174,7 +173,7 @@ class TestCodeGeneration:
         )
         reg = make_module(name="remote_step", mod_hash="hash_999")
 
-        code = cs.create_source([unreg, reg, unreg_fallback])
+        code = cs.create_source([unreg, reg, unreg_fallback], "source")
 
         assert "@qall.task(cpus=4)\ndef sample_step_one(x):" in code
         assert (
