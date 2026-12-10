@@ -61,6 +61,20 @@ def _abort(
     raise typer.Exit(code=1) from exc
 
 
+@app.command("init")
+def init() -> None:
+    """Initialize Yardstiq modules and algorithms."""
+    module_errors = _register_items(
+        LIST_MODULES, "Module", push_module_qall, add_module
+    )
+    algo_errors = _register_items(
+        LIST_ALGORITHMS, "Algorithm", push_algorithm_qall, add_algorithm
+    )
+
+    if module_errors or algo_errors:
+        raise typer.Exit(code=1)
+    
+
 @app.command("run")
 def run(
     problem: str = typer.Argument(
@@ -213,18 +227,7 @@ def _register_items(
     return had_errors
 
 
-@app.command("init")
-def init() -> None:
-    """Initialize Yardstiq modules and algorithms."""
-    module_errors = _register_items(
-        LIST_MODULES, "Module", push_module_qall, add_module
-    )
-    algo_errors = _register_items(
-        LIST_ALGORITHMS, "Algorithm", push_algorithm_qall, add_algorithm
-    )
 
-    if module_errors or algo_errors:
-        raise typer.Exit(code=1)
 
 
 @app.command("reset")
