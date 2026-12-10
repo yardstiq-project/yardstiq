@@ -55,22 +55,17 @@ class Store(metaclass=_StoreMeta):
     @classmethod
     def list(
         cls,
-        name: str | None = None,
+        name: str,
         version: str | None = None,
         tags: list[str] | None = None,
     ) -> list[Module]:
         """"""
         modules_by_name = list_modules()
 
-        if name is not None:
-            candidates = modules_by_name.get(name, [])
-        else:
-            candidates = [
-                module
-                for module_list in modules_by_name.values()
-                for module in module_list
-            ]
-
+        if name is None:
+            raise KeyError(f"Error: Bad usage of list, please provide a name")
+        
+        candidates = modules_by_name.get(name, [])
         if version is not None:
             candidates = [m for m in candidates if m.version == version]
 

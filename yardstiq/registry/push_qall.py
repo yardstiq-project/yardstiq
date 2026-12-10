@@ -14,7 +14,7 @@ def push_algorithm_qall(
     if not requirement:
         requirement = []
 
-    algo_source = create_source(algorithm(None), algorithm.kwargs)
+    algo_source = create_source(algorithm(None), algorithm.kwargs, algorithm.name)
     imp = "import qall\nimport qiskit\n"
     for req in requirement:
         imp += f"import {req}\n"

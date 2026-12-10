@@ -49,6 +49,7 @@ help:
 
 test-all: test-help test-reset test-init test-module test-algorithm test-resource
 	@echo "\n✔ All CLI commands executed successfully."
+	@rm -rf local_ys.db
 
 # --- Top-level commands -------------------------------------------------------
 

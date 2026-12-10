@@ -66,8 +66,12 @@ def run(
     problem: str = typer.Argument(
         ..., help="Name of a problem category to be run by the benchmark"
     ),
-    dataset: str = typer.Argument(..., help="URI of a dataset to use with the problem"),
-    qpu: str = typer.Argument(..., help="Name of a QPU or emulator to run benchmark"),
+    dataset: str = typer.Argument(
+        ..., help="URI of a dataset to use with the problem"
+    ),
+    qpu: str = typer.Argument(
+        ..., help="Name of a QPU or emulator to run benchmark"
+    ),
     config: str | None = typer.Option(
         None, "--config", "-c", help="Config option for execution"
     ),
@@ -84,7 +88,9 @@ def run(
         help="Engine to use when running the workflow",
     ),
     debug: bool = typer.Option(False, "--debug", help="Print debug log info"),
-    local: bool = typer.Option(False, "--local", "-l", help="Run the workflow locally"),
+    local: bool = typer.Option(
+        False, "--local", "-l", help="Run the workflow locally"
+    ),
     classic_local: bool = typer.Option(
         False,
         "--classic-local",
@@ -140,10 +146,7 @@ def run(
         if algorithm is None:
             _abort(f"No compatible algorithm found for '{problem}' on '{qpu}'.")
 
-        debug_print(
-            f"Algorithm selected: [bold green]{algorithm.name}[/bold green] (hash: [dim]{algorithm.hash}[/dim])",
-            debug,
-        )
+        debug_print(f"Algorithm selected: [bold green]{algorithm.name}[/bold green] (hash: [dim]{algorithm.hash}[/dim])", debug)
 
         output = ys_engine.run(workflow_info, algorithm, resource)
     except typer.Exit:
@@ -229,7 +232,9 @@ def init() -> None:
 
 @app.command("reset")
 def reset(
-    yes: bool = typer.Option(False, "--yes", "-y", help="Skip confirmation prompt"),
+    yes: bool = typer.Option(
+        False, "--yes", "-y", help="Skip confirmation prompt"
+    ),
 ) -> None:
     """Reset the local database."""
     if not yes:

@@ -142,21 +142,6 @@ class TestCodeGeneration:
         assert "@qall.task(entrypoint=True, retries=2)" in entry_code
         ast.parse(entry_code)
 
-    def test_create_workflow_mixed_registered_and_unregistered(self):
-        registered = make_module(name="mod_reg", mod_hash="hash_001")
-        unregistered = make_module(name="mod_local", mod_hash="Not registered")
-
-        code = cs.create_workflow([registered, unregistered], args={"name": "wf_test"})
-
-        expected_lines = [
-            "@workflow(name='wf_test')",
-            "def dynamique_source(config=None):",
-            "    res = None",
-            "    res = qall.run('hash_001', res)",
-            "    res = mod_local(res)",
-        ]
-        assert code == "\n".join(expected_lines) + "\n"
-        ast.parse(code)
 
     def test_create_source_all_registered_omits_task_block(self):
         m1 = make_module(name="reg_1", mod_hash="h_111")

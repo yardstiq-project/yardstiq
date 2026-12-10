@@ -6,19 +6,19 @@ from yardstiq.object.module import Module
 
 
 def _format_kwargs(kwargs: dict[str, Any] | None) -> str:
-    """Formate un dictionnaire d'arguments en chaîne de paramètres Python."""
+    """"""
     if not kwargs:
         return ""
     return ", ".join(f"{cle}={repr(valeur)}" for cle, valeur in kwargs.items())
 
 
 def _is_module_registered(module: Module) -> bool:
-    """Vérifie de manière uniforme si un module possède un hash enregistré valide."""
+    """"""
     return bool(module.hash and module.hash != "Not registered")
 
 
 def remove_module_decorator(source: str) -> str:
-    """Retire le décorateur @module (ou @pkg.module) du code source d'une fonction."""
+    """"""
     dedented = textwrap.dedent(source)
     tree = ast.parse(dedented)
 
@@ -60,27 +60,6 @@ def create_task(modules: list[Module], entrypoint: bool = False) -> str:
         func_defs.append(f"@qall.task({qall_args})\n{source}")
 
     return "\n\n".join(func_defs) + "\n\n"
-
-
-def create_workflow(
-    modules: list[Module],
-    args: dict[str, Any] | None = None,
-) -> str:
-    qall_args = _format_kwargs(args)
-
-    core_lines = [
-        f"@workflow({qall_args})",
-        "def dynamique_source(config=None):",
-        "    res = None",
-    ]
-
-    for module in modules:
-        if _is_module_registered(module):
-            core_lines.append(f"    res = qall.run('{module.hash}', res)")
-        else:
-            core_lines.append(f"    res = {module.name}(res)")
-
-    return "\n".join(core_lines) + "\n"
 
 
 def create_source(
