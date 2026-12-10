@@ -27,7 +27,7 @@ Inspired by the **[QUARK](https://github.com/QUARK-framework/QUARK)** benchmarki
 
 While Yardstiq currently relies on **[Qall](https://github.com/qall-project/qall)** as its primary execution engine, its architecture is designed for modularity and broader ecosystem interoperability:
 
-* **[QUARK](https://github.com/QUARK-framework/QUARK) Compatibility** *(Planned — not yet implemented)*: Direct compatibility with the QUARK framework is on our roadmap to bridge modules, problem definitions, and application-level benchmarking workflows.
+* **[QUARK](https://github.com/QUARK-framework/QUARK) Compatibility** *(Planned — not yet implemented)*: Direct compatibility with the QUARK framework is on our roadmap to bridge modules, pipeline definitions, and config workflows.
 * **Pluggable Execution Engines**: Decoupling the engine layer to support execution backends beyond [Qall](https://github.com/qall-project/qall).
 * **Additional Benchmarking Tools**: Future integration with established quantum benchmarking suites such as **[MQT Bench](https://github.com/munich-quantum-toolkit/bench)**.
 
