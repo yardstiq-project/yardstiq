@@ -33,6 +33,22 @@ While Yardstiq currently relies on **[Qall](https://github.com/qall-project/qall
 
 ---
 
+## Installation
+
+Yardstiq (`ys`) runs on **Python 3.13**. Currently, to install and use Yardstiq, clone the repository, create a Python 3.13 virtual environment, and install the package in editable mode:
+
+```bash
+git clone https://github.com/yardstiq-project/yardstiq.git
+cd yardstiq
+
+python3.13 -m venv .venv
+source .venv/bin/activate
+
+pip install -e .
+```
+
+---
+
 ## Quickstart local
 
 ### 1. Initialize the Local Workspace
