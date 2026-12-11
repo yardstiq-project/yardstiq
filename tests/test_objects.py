@@ -7,7 +7,7 @@ from yardstiq.object.algorithm import Algorithm, AlgorithmDef
 from yardstiq.object.compatibility import Compatibility
 from yardstiq.object.config import Config
 from yardstiq.object.dataset import Dataset
-from yardstiq.object.engine import Engine
+from yardstiq.engine.engine import Engine
 from yardstiq.object.instance import PROBLEM_LIST, Instance
 from yardstiq.object.module import Module, ModuleDef
 from yardstiq.object.workflow import WorkflowInfo, WorkflowRun

@@ -1,4 +1,4 @@
-from yardstiq.object import Engine
+from yardstiq.engine import Engine
 from yardstiq.engine import Qall
 
 DEFAULT = Qall

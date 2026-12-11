@@ -1,8 +1,8 @@
 from abc import ABC, abstractmethod
-from .workflow import WorkflowRun, WorkflowInfo
+from ..object.workflow import WorkflowRun, WorkflowInfo
 from typing import Any
-from .algorithm import Algorithm
-from .compatibility import Compatibility
+from ..object.algorithm import Algorithm
+from ..object.compatibility import Compatibility
 
 
 class Engine(ABC):

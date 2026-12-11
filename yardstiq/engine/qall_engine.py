@@ -13,7 +13,8 @@ from qall.registry import BlockRegistry
 
 from yardstiq.core.resource import log_to_provider
 from yardstiq.database.data_base import list_algorithms
-from yardstiq.object import Algorithm, Engine
+from yardstiq.object import Algorithm
+from .engine import Engine
 from yardstiq.object.compatibility import Compatibility
 from yardstiq.object.workflow import WorkflowInfo, WorkflowRun
 
