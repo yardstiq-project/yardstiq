@@ -10,10 +10,10 @@ DATASET ?= dataset.json
 QPU ?= LOCAL-AER 
 RUN_CONFIG ?= max-shot 10
 
-MODULE_FILE ?= ../yardstiq/module/example_modules_source.py 
+MODULE_FILE ?= ../yardstiq/problem/_00_module/example_modules_source.py 
 MODULE_ID ?=
 
-ALGO_FILE ?= ../yardstiq/algorithm/example_algo_source.py
+ALGO_FILE ?= ../yardstiq/problem/_000_example/example_algo_source.py
 ALGO_ID ?=
 
 RESOURCE_NAME ?= LOCAL-AER

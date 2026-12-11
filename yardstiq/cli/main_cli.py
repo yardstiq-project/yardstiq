@@ -6,7 +6,8 @@ import typer
 from rich.panel import Panel
 from rich.table import Table
 
-from yardstiq.algorithm import LIST_ALGORITHMS
+
+from yardstiq.problem import LIST_ALGORITHMS
 from yardstiq.core.create_workflow import create_workflow_info
 from yardstiq.core.engine_selector import select_engine
 from yardstiq.database.data_base import (
@@ -15,7 +16,7 @@ from yardstiq.database.data_base import (
     clear_algorithm,
     clear_module,
 )
-from yardstiq.module import LIST_MODULES
+from yardstiq.problem import LIST_MODULES
 from yardstiq.object import Compatibility
 from yardstiq.object.instance import Instance
 from yardstiq.registry.push_qall import push_algorithm_qall, push_module_qall
