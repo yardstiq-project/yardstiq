@@ -84,8 +84,9 @@ def test_init_command_success_and_error(monkeypatch, tmp_path):
     m_item = SimpleNamespace(name="mod_a", path=str(sample_file))
     a_item = SimpleNamespace(name="algo_a", path=str(sample_file))
 
-    monkeypatch.setattr(main_mod, "LIST_MODULES", [m_item])
-    monkeypatch.setattr(main_mod, "LIST_ALGORITHMS", [a_item])
+    monkeypatch.setattr(main_mod, "load_modules", lambda path: [m_item])
+    monkeypatch.setattr(main_mod, "load_algorithms", lambda path: [a_item])
+
     monkeypatch.setattr(
         main_mod, "push_module_qall", lambda folder, item, reqs: "m_hash"
     )
@@ -99,7 +100,6 @@ def test_init_command_success_and_error(monkeypatch, tmp_path):
     assert res_ok.exit_code == 0
     assert "mod_a" in res_ok.output
     assert "algo_a" in res_ok.output
-
     # Simulate push failure -> init exits with code 1
     monkeypatch.setattr(
         main_mod,

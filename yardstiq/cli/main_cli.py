@@ -66,26 +66,39 @@ def _abort(
 def init() -> None:
     """Initialize Yardstiq modules and algorithms."""
 
-    module_path = Path("./yardstiq/problem/00_module/example.py")
-    algorithm_path = Path("./yardstiq/problem/01-qaoa/qaoa_example.py")
+    folder = Path("./yardstiq/problem/")
 
-    add_to_db(
-        path=module_path,
-        loader=load_modules,
-        pusher=push_module_qall,
-        db_adder=add_module,
-        requirements=["qiskit", "qall"],
-        label="module",
+    module_files = sorted(
+        f for f in (folder / "00_module").rglob("*.py")
+        if f.name != "__init__.py"
     )
 
-    add_to_db(
-        path=algorithm_path,
-        loader=load_algorithms,
-        pusher=push_algorithm_qall,
-        db_adder=add_algorithm,
-        requirements=["qiskit", "qall"],
-        label="algorithm",
+    for module in module_files:  
+        add_to_db(
+            path=module,
+            loader=load_modules,
+            pusher=push_module_qall,
+            db_adder=add_module,
+            requirements=["qiskit", "qall"],
+            label="module",
+        )  
+
+    algorithm_files = sorted(
+        f for d in folder.iterdir()
+        if d.is_dir() and d.name != "00_module" and not d.name.startswith("__")
+        for f in d.rglob("*.py")
+        if f.name != "__init__.py"
     )
+
+    for algorithm in algorithm_files:
+        add_to_db(
+            path=algorithm,
+            loader=load_algorithms,
+            pusher=push_algorithm_qall,
+            db_adder=add_algorithm,
+            requirements=["qiskit", "qall"],
+            label="algorithm",
+        )
 
 
 @app.command("run")
