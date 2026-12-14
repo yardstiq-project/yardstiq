@@ -7,7 +7,6 @@ from rich.panel import Panel
 from rich.table import Table
 
 
-from yardstiq.problem import LIST_ALGORITHMS
 from yardstiq.core.create_workflow import create_workflow_info
 from yardstiq.core.engine_selector import select_engine
 from yardstiq.database.data_base import (
@@ -16,7 +15,6 @@ from yardstiq.database.data_base import (
     clear_algorithm,
     clear_module,
 )
-from yardstiq.problem import LIST_MODULES
 from yardstiq.object import Compatibility
 from yardstiq.object.instance import Instance
 from yardstiq.registry.push_qall import push_algorithm_qall, push_module_qall
@@ -25,7 +23,9 @@ from .algorithm import algo_cli
 from .module import module_cli
 from .provider import provider_cli
 from .resource import resource_cli
-from .utils import console, create_config, debug_print, err_console
+from .utils import console, create_config, debug_print, err_console, add_to_db, load_algorithms, load_modules
+
+
 
 
 class RegistrableItem(Protocol):
@@ -65,15 +65,27 @@ def _abort(
 @app.command("init")
 def init() -> None:
     """Initialize Yardstiq modules and algorithms."""
-    module_errors = _register_items(
-        LIST_MODULES, "Module", push_module_qall, add_module
-    )
-    algo_errors = _register_items(
-        LIST_ALGORITHMS, "Algorithm", push_algorithm_qall, add_algorithm
+
+    module_path = Path("./yardstiq/problem/00_module/example.py")
+    algorithm_path = Path("./yardstiq/problem/01-qaoa/qaoa_example.py")
+
+    add_to_db(
+        path=module_path,
+        loader=load_modules,
+        pusher=push_module_qall,
+        db_adder=add_module,
+        requirements=["qiskit", "qall"],
+        label="module",
     )
 
-    if module_errors or algo_errors:
-        raise typer.Exit(code=1)
+    add_to_db(
+        path=algorithm_path,
+        loader=load_algorithms,
+        pusher=push_algorithm_qall,
+        db_adder=add_algorithm,
+        requirements=["qiskit", "qall"],
+        label="algorithm",
+    )
 
 
 @app.command("run")
