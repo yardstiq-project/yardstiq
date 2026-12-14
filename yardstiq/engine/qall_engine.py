@@ -268,15 +268,6 @@ class Qall(Engine):
     def logout() -> None:
         raise NotImplementedError("Qall.logout() is not implemented yet.")
 
-    @staticmethod
-    def add() -> None:
-        raise NotImplementedError("Qall.add() is not implemented yet.")
-
-    @staticmethod
-    def delete() -> None:
-        raise NotImplementedError("Qall.delete() is not implemented yet.")
-
-
 def collect_constraints(
     node_hash: str,
     constraints: dict[str, Any],

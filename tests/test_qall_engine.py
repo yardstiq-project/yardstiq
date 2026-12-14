@@ -389,7 +389,7 @@ class TestCompatibilityAndDAG:
             Qall.compatibility_check("maxcut", make_resource())
 
 
-@pytest.mark.parametrize("method_name", ["login", "logout", "add", "delete"])
+@pytest.mark.parametrize("method_name", ["login", "logout"])
 def test_unimplemented_methods_raise(method_name):
     method = getattr(Qall, method_name)
     with pytest.raises(NotImplementedError):

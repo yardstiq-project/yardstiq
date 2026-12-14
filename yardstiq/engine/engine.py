@@ -48,11 +48,4 @@ class Engine(ABC):
     @abstractmethod
     def logout():
         pass
-
-    @abstractmethod
-    def add() -> str:
-        pass
-
-    @abstractmethod
-    def delete() -> bool:
-        pass
+    
