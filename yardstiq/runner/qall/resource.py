@@ -18,17 +18,3 @@ def log_to_provider() -> WorkflowProviderClient | None:
     provider = get_provider_client_by_name(name)
     provider.login(creds.credentials)
     return provider
-
-
-def list_provider_resources(local: bool = False) -> None | list[Resource]:
-    """Returns all resources available from provider"""
-
-    if not local:
-        provider = log_to_provider()
-        if provider is None:
-            return None
-        lst = provider.list_quantum_resources()
-    else:
-        lst = LOCAL_RESOURCES.list_quantum_resources()
-
-    return lst

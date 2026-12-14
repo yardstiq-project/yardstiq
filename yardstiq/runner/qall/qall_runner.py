@@ -7,14 +7,17 @@ from qall.core import run as qall_run
 from qall.core.daemon import push_artifact
 from qall.core.workflow_run import WorkflowRunStatus
 from qall.object.resource import ExecutionMode, Resource
+from qall.core.provider import login_provider, logout_provider
+
 
 from yardstiq.core.resource import log_to_provider
 from yardstiq.database.data_base import list_algorithms
 from yardstiq.object import Algorithm
-from ..runner_engine import RunnerEngine
+from yardstiq.runner.runner_engine import RunnerEngine
 from yardstiq.object.compatibility import Compatibility
 from yardstiq.object.workflow import WorkflowInfo, WorkflowRun
 from .utils import collect_constraints, _get_local_provider
+from .resource import log_to_provider, LOCAL_RESOURCES
 
 
 logger = logging.getLogger(__name__)
@@ -30,9 +33,6 @@ SPEC_CONSTRAINTS: dict[str, str] = {
     "qpu_mcm_support": "mcm_support",
     "qpu_reset_support": "reset_support",
 }
-
-
-
 
 
 class Qall(RunnerEngine):
@@ -253,10 +253,27 @@ class Qall(RunnerEngine):
         )
 
     @staticmethod
-    def login() -> None:
-        raise NotImplementedError("Qall.login() is not implemented yet.")
+    def login(provider_name, **kwargs) -> bool:
+        """Login to provider using Qall"""
+        log = login_provider(provider_name, kwargs)
+        return log
 
     @staticmethod
-    def logout() -> None:
-        raise NotImplementedError("Qall.logout() is not implemented yet.")
+    def logout() -> str:
+        return logout_provider()
+
+
+    @staticmethod
+    def list_resources(local: bool = False) -> None | list[Resource]:
+        """Returns all resources available from provider"""
+
+        if not local:
+            provider = log_to_provider()
+            if provider is None:
+                return None
+            lst = provider.list_quantum_resources()
+        else:
+            lst = LOCAL_RESOURCES.list_quantum_resources()
+
+        return lst
 

@@ -136,6 +136,10 @@ def run(
         _abort(str(e), debug=debug, exc=e)
 
     ys_engine = select_engine()
+
+    #check 
+    
+
     if ys_engine is None:
         _abort(f"Engine '{engine}' not found to run Yardstiq.")
 

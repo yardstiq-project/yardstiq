@@ -3,12 +3,15 @@ from yardstiq.object.workflow import WorkflowRun, WorkflowInfo
 from typing import Any
 from yardstiq.object.algorithm import Algorithm
 from yardstiq.object.compatibility import Compatibility
-
+from yardstiq.object.engine_type import EngineType
 
 class RunnerEngine(ABC):
     """A virtual class to represents Yardstiq backbone runner engine"""
 
-    name: str = None
+    type : EngineType
+    name: str
+    version : str
+
 
     @abstractmethod
     def find_resource(workflow_info: WorkflowInfo) -> Any:
@@ -31,10 +34,13 @@ class RunnerEngine(ABC):
         pass
 
     @abstractmethod
-    def login() -> bool:
+    def login(provider_name, **kwargs) -> bool:
         pass
 
     @abstractmethod
-    def logout():
+    def logout() -> str:
+        pass
+
+    def __and__(self, other):
         pass
     

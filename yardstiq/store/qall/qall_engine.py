@@ -13,12 +13,36 @@ from yardstiq.object import Algorithm
 from ..store_engine import StoreEngine
 from yardstiq.object.compatibility import Compatibility
 from yardstiq.object.workflow import WorkflowInfo, WorkflowRun
-from .utils import collect_constraints, _get_local_provider
-
+from yardstiq.object.engine_type import EngineType
 
 
 class QallStore(StoreEngine):
     name: str = "qall"
+    version = "1.0"
+    type = EngineType.QALL_HASH
 
+    @staticmethod
+    def list_algorithms() -> dict[str, list[Algorithm]]:
+        
+        pass
+
+    @staticmethod
+    def add_algorithm() -> bool:
+        pass
+
+    @staticmethod
+    def add_module() -> bool:
+        pass    
     
+    @staticmethod
+    def compatibility_check(cls, problem: str, resource: Any) -> list[Compatibility]:
+        pass
+    
+    @staticmethod
+    def find_algorithm(workflow_info: WorkflowInfo, resource: Any) -> Algorithm:
+        pass
+    
+    @staticmethod
+    def __and__(self, other) -> bool:
+        pass
 
