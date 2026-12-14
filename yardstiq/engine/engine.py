@@ -48,4 +48,3 @@ class Engine(ABC):
     @abstractmethod
     def logout():
         pass
-    

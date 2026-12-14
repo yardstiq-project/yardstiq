@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "yardstiq"
-version = "0.1.1"
+version = "0.1.2"
 description = "CLI tool to run benchmark over QPUs"
 readme = "README.md"
 requires-python = ">=3.12"
@@ -22,10 +22,7 @@ dependencies = [
     "platformdirs",
     "toml",
     "keyring",
-    "qio",
-    "qiskit",
-    "pytest",
-    "qall"
+    "qall>=0.1.18"
 ]
 
 [project.scripts]

@@ -74,7 +74,7 @@ def init() -> None:
 
     if module_errors or algo_errors:
         raise typer.Exit(code=1)
-    
+
 
 @app.command("run")
 def run(
@@ -226,9 +226,6 @@ def _register_items(
         )
 
     return had_errors
-
-
-
 
 
 @app.command("reset")

@@ -268,6 +268,7 @@ class Qall(Engine):
     def logout() -> None:
         raise NotImplementedError("Qall.logout() is not implemented yet.")
 
+
 def collect_constraints(
     node_hash: str,
     constraints: dict[str, Any],
