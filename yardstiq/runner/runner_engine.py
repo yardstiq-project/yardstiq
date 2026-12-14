@@ -1,12 +1,12 @@
 from abc import ABC, abstractmethod
-from ..object.workflow import WorkflowRun, WorkflowInfo
+from yardstiq.object.workflow import WorkflowRun, WorkflowInfo
 from typing import Any
-from ..object.algorithm import Algorithm
-from ..object.compatibility import Compatibility
+from yardstiq.object.algorithm import Algorithm
+from yardstiq.object.compatibility import Compatibility
 
 
-class Engine(ABC):
-    """A virtual class to represents Yardstiq backbone engine"""
+class RunnerEngine(ABC):
+    """A virtual class to represents Yardstiq backbone runner engine"""
 
     name: str = None
 
@@ -16,13 +16,6 @@ class Engine(ABC):
 
     @abstractmethod
     def resource_summary(cls, resource: Any) -> list[tuple[str, str]]:
-        pass
-
-    def list_algorithms() -> dict[str, list[Algorithm]]:
-        pass
-
-    @abstractmethod
-    def find_algorithm(workflow_info: WorkflowInfo, resource: Any) -> Algorithm:
         pass
 
     @abstractmethod
@@ -35,10 +28,6 @@ class Engine(ABC):
 
     @abstractmethod
     def run(workflow_info: WorkflowInfo, algorithm: Algorithm, resource) -> Any:
-        pass
-
-    @abstractmethod
-    def list_workflows() -> list:
         pass
 
     @abstractmethod

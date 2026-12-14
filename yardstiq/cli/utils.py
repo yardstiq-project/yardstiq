@@ -18,7 +18,7 @@ from yardstiq.database.data_base import (
     list_algorithm_uuid,
     list_module_uuid,
 )
-from yardstiq.engine.qall_engine import collect_constraints
+from yardstiq.store.qall.qall_engine import collect_constraints
 from yardstiq.object import AlgorithmDef, ModuleDef
 from yardstiq.object.config import Config
 

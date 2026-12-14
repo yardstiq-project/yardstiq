@@ -3,7 +3,6 @@ from qall.provider.workflow import get_provider_client_by_name
 from qall.provider.workflow.provider_client import WorkflowProviderClient
 from qall.provider.login import get_provider_login_credentials, get_logged_provider_name
 from qall.provider.workflow.local.local_provider import LocalWorkflowProviderClient
-
 LOCAL_RESOURCES = LocalWorkflowProviderClient()
 
 

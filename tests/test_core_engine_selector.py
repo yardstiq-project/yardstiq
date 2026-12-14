@@ -1,4 +1,4 @@
-from yardstiq.engine import Qall
+from yardstiq.store import Qall
 
 import yardstiq.core.engine_selector as es
 

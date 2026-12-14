@@ -6,8 +6,8 @@ import pytest
 from qall.core.workflow_run import WorkflowRunStatus
 from qall.object.resource import ExecutionMode
 
-import yardstiq.engine.qall_engine as qe
-from yardstiq.engine.qall_engine import Qall, collect_constraints
+import yardstiq.store.qall.qall_engine as qe
+from yardstiq.store.qall.qall_engine import Qall, collect_constraints
 
 
 class DummyEnum(Enum):

@@ -1,5 +1,5 @@
-from yardstiq.engine import Engine
-from yardstiq.engine import Qall
+from yardstiq.store import Engine
+from yardstiq.store import Qall
 
 DEFAULT = Qall
 
