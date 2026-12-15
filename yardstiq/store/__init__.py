@@ -1,2 +1,2 @@
-from .qall.qall_engine import Qall
-from .store_engine import Engine
+from .qall.qall_engine import QallStore
+from .store_engine import StoreEngine

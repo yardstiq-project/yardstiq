@@ -1,10 +1,16 @@
-from yardstiq.store import Engine
-from yardstiq.store import Qall
-
-DEFAULT = Qall
+from yardstiq.store import StoreEngine, QallStore
+from yardstiq.runner import RunnerEngine, QallRunner
 
 
-def select_engine() -> Engine | None:
-    """Selects the yardstiq engine"""
+DEFAULT_STORE = QallStore
+DEFAULT_RUNNER = QallRunner
 
-    return DEFAULT
+def select_store_engine() -> StoreEngine | None:
+    """Selects the yardstiq store engine"""
+
+    return DEFAULT_STORE
+
+def select_runner_engine() -> RunnerEngine | None :
+    """Selects the yarstiq runner engine"""
+
+    return DEFAULT_RUNNER

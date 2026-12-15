@@ -9,7 +9,7 @@ from rich.table import Table
 
 from yardstiq.problem import LIST_ALGORITHMS
 from yardstiq.core.create_workflow import create_workflow_info
-from yardstiq.core.engine_selector import select_engine
+from yardstiq.core.engine_selector import select_runner_engine, select_store_engine
 from yardstiq.database.data_base import (
     add_algorithm,
     add_module,
@@ -135,27 +135,28 @@ def run(
     except Exception as e:
         _abort(str(e), debug=debug, exc=e)
 
-    ys_engine = select_engine()
+    ys_store_engine = select_store_engine()
+    ys_runner_engine = select_runner_engine()
 
-    #check 
-    
+    if ys_store_engine is None or ys_runner_engine is None:
+        _abort(f"Engines not found to run Yardstiq.")
 
-    if ys_engine is None:
-        _abort(f"Engine '{engine}' not found to run Yardstiq.")
+    if not ys_runner_engine & ys_store_engine:
+        _abort(f"Store Engine: {ys_store_engine.name} and Runner Engine: {ys_runner_engine.name} are not compatible")
 
     try:
-        resource = ys_engine.find_resource(workflow_info)
+        resource, constraint = ys_runner_engine.find_resource(workflow_info)
         if debug:
-            summary = ys_engine.resource_summary(resource)
+            summary = ys_runner_engine.resource_summary(resource, constraint)
             print_resource_summary(summary)
 
-        compatible_algos: list[Compatibility] = ys_engine.compatibility_check(
-            workflow_info.instance.problem, resource
+        compatible_algos: list[Compatibility] = ys_store_engine.compatibility_check(
+            workflow_info.instance.problem, constraint
         )
         if debug:
             print_compatibility(compatible_algos, workflow_info.config.qpu)
 
-        algorithm = ys_engine.select_algorithm(compatible_algos)
+        algorithm = ys_runner_engine.select_algorithm(compatible_algos)
         if algorithm is None:
             _abort(f"No compatible algorithm found for '{problem}' on '{qpu}'.")
 
@@ -164,7 +165,7 @@ def run(
             debug,
         )
 
-        output = ys_engine.run(workflow_info, algorithm, resource)
+        output = ys_runner_engine.run(workflow_info, algorithm, resource)
     except typer.Exit:
         raise
     except Exception as e:

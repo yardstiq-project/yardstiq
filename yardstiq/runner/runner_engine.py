@@ -41,6 +41,11 @@ class RunnerEngine(ABC):
     def logout() -> str:
         pass
 
+    @abstractmethod
+    def check_algorithm_compatibility() -> Compatibility:
+        pass
+
+    @abstractmethod
     def __and__(self, other):
         pass
     

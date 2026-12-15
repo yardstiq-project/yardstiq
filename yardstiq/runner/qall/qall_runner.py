@@ -9,9 +9,6 @@ from qall.core.workflow_run import WorkflowRunStatus
 from qall.object.resource import ExecutionMode, Resource
 from qall.core.provider import login_provider, logout_provider
 
-
-from yardstiq.core.resource import log_to_provider
-from yardstiq.database.data_base import list_algorithms
 from yardstiq.object import Algorithm
 from yardstiq.runner.runner_engine import RunnerEngine
 from yardstiq.object.compatibility import Compatibility
@@ -35,7 +32,7 @@ SPEC_CONSTRAINTS: dict[str, str] = {
 }
 
 
-class Qall(RunnerEngine):
+class QallRunner(RunnerEngine):
     name: str = "qall"
 
     @classmethod
@@ -159,23 +156,6 @@ class Qall(RunnerEngine):
             return [v.value if isinstance(v, Enum) else v for v in val]
         return val
 
-    @classmethod
-    def compatibility_check(
-        cls, problem: str, resource: Resource
-    ) -> list[Compatibility]:
-        all_algorithms = list_algorithms()
-        algorithms = all_algorithms.get(problem)
-        if not algorithms:
-            raise LookupError(
-                f"No registered algorithms found for problem '{problem}'. "
-                "Did you run 'ys init'?"
-            )
-
-        return [
-            cls._check_algorithm_compatibility(algorithm, resource)
-            for algorithm in algorithms
-        ]
-
     @staticmethod
     def select_algorithm(compatibilities: list[Compatibility]) -> Algorithm | None:
         for element in compatibilities:
@@ -199,7 +179,7 @@ class Qall(RunnerEngine):
         return bool(available == required)
 
     @classmethod
-    def _check_algorithm_compatibility(
+    def check_algorithm_compatibility(
         cls, algorithm: Algorithm, resource: Resource
     ) -> Compatibility:
         """Evaluate all quantum hardware constraints of an algorithm against a QPU resource."""
@@ -276,4 +256,12 @@ class Qall(RunnerEngine):
             lst = LOCAL_RESOURCES.list_quantum_resources()
 
         return lst
+
+
+    @classmethod
+    def __and__(self, other) -> bool:
+        if getattr(other, "type", None) == None:
+            raise TypeError("Error: No type found for other engine")
+        
+        return self.type == other.type
 

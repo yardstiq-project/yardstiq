@@ -42,7 +42,9 @@ class QallStore(StoreEngine):
     def find_algorithm(workflow_info: WorkflowInfo, resource: Any) -> Algorithm:
         pass
     
-    @staticmethod
+    @classmethod
     def __and__(self, other) -> bool:
-        pass
-
+        if getattr(other, "type", None) == None:
+            raise TypeError("Error: No type found for other engine")
+        
+        return self.type == other.type
