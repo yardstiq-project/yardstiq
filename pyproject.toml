@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "yardstiq"
-version = "0.1.6"
+version = "0.1.7"
 description = "CLI tool to run benchmark over QPUs"
 readme = "README.md"
 requires-python = ">=3.12"
@@ -33,3 +33,13 @@ Repository = "https://github.com/yardstiq-project/yardstiq"
 
 
 [tool.setuptools_scm]
+
+[tool.setuptools]
+include-package-data = true
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["yardstiq*"]
+
+[tool.setuptools.package-data]
+"yardstiq.problem" = ["**/*.py"]
