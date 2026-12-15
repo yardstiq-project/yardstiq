@@ -12,15 +12,18 @@ def in_memory_db(monkeypatch):
     conn = sqlite3.connect(":memory:")
     cur = conn.cursor()
 
-    cur.execute("""
+    cur.execute(
+        """
     CREATE TABLE algorithms (
         uuid TEXT PRIMARY KEY,
         problem TEXT NOT NULL,
         version TEXT NOT NULL,
         hash TEXT NOT NULL
     )
-    """)
-    cur.execute("""
+    """
+    )
+    cur.execute(
+        """
     CREATE TABLE modules (
         uuid TEXT PRIMARY KEY,
         name TEXT NOT NULL,
@@ -28,7 +31,8 @@ def in_memory_db(monkeypatch):
         hash TEXT NOT NULL,
         tags TEXT NOT NULL
     )
-    """)
+    """
+    )
     conn.commit()
 
     monkeypatch.setattr(db, "inst", conn)

@@ -1,8 +1,5 @@
 from yardstiq.sdk.module import module
 import qall
-import qiskit
-from qiskit import QuantumCircuit
-
 
 @module(tags=["dense"], version="latest", requirements=["numpy"], min_qubits=2)
 def create_matrix(dataset):

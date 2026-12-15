@@ -70,7 +70,7 @@ def create_source(
     func_defs = []
     qall_args = _format_kwargs(args)
 
-    algo_name = name.split(':')[0]
+    algo_name = name.split(":")[0]
     core_lines = [
         f"@qall.workflow({qall_args})",
         f"def {algo_name}(config):",

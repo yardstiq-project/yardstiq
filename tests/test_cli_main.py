@@ -78,14 +78,29 @@ def test_run_aborts_when_no_compatible_algorithm(monkeypatch, tmp_path):
 
 
 def test_init_command_success_and_error(monkeypatch, tmp_path):
-    sample_file = tmp_path / "mod.py"
-    sample_file.write_text("# mod\n", encoding="utf-8")
+    # 1. Créer une fausse arborescence problem/ dans tmp_path
+    problem_dir = tmp_path / "problem"
+    (problem_dir / "00_module").mkdir(parents=True)
+    (problem_dir / "01-qaoa").mkdir(parents=True)
 
-    m_item = SimpleNamespace(name="mod_a", path=str(sample_file))
-    a_item = SimpleNamespace(name="algo_a", path=str(sample_file))
+    mod_file = problem_dir / "00_module" / "mod.py"
+    mod_file.write_text("# mod\n", encoding="utf-8")
 
-    monkeypatch.setattr(main_mod, "LIST_MODULES", [m_item])
-    monkeypatch.setattr(main_mod, "LIST_ALGORITHMS", [a_item])
+    algo_file = problem_dir / "01-qaoa" / "algo.py"
+    algo_file.write_text("# algo\n", encoding="utf-8")
+
+    # 2. Pointer yardstiq vers tmp_path (selon ce que tu utilises dans init())
+    if hasattr(main_mod, "files"):
+        monkeypatch.setattr(main_mod, "files", lambda pkg: tmp_path)
+    else:
+        monkeypatch.setattr(main_mod, "__file__", str(tmp_path / "cli" / "main_cli.py"))
+
+    m_item = SimpleNamespace(name="mod_a", path=str(mod_file))
+    a_item = SimpleNamespace(name="algo_a", path=str(algo_file))
+
+    monkeypatch.setattr(main_mod, "load_modules", lambda path: [m_item])
+    monkeypatch.setattr(main_mod, "load_algorithms", lambda path: [a_item])
+
     monkeypatch.setattr(
         main_mod, "push_module_qall", lambda folder, item, reqs: "m_hash"
     )
@@ -108,7 +123,6 @@ def test_init_command_success_and_error(monkeypatch, tmp_path):
     )
     res_err = runner.invoke(app, ["init"])
     assert res_err.exit_code == 1
-
 
 def test_reset_command_with_and_without_yes(monkeypatch):
     cleared_mods = []

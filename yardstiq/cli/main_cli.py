@@ -1,13 +1,13 @@
 from collections.abc import Callable, Iterable
 from pathlib import Path
 from typing import NoReturn, Protocol, TypeVar
+from importlib.resources import files
 
 import typer
 from rich.panel import Panel
 from rich.table import Table
 
 
-from yardstiq.problem import LIST_ALGORITHMS
 from yardstiq.core.create_workflow import create_workflow_info
 from yardstiq.core.engine_selector import select_runner_engine, select_store_engine
 from yardstiq.database.data_base import (
@@ -16,7 +16,6 @@ from yardstiq.database.data_base import (
     clear_algorithm,
     clear_module,
 )
-from yardstiq.problem import LIST_MODULES
 from yardstiq.object import Compatibility
 from yardstiq.object.instance import Instance
 from yardstiq.registry.push_qall import push_algorithm_qall, push_module_qall
@@ -25,7 +24,9 @@ from .algorithm import algo_cli
 from .module import module_cli
 from .provider import provider_cli
 from .resource import resource_cli
-from .utils import console, create_config, debug_print, err_console
+from .utils import console, create_config, debug_print, err_console, add_to_db, load_algorithms, load_modules
+
+
 
 
 class RegistrableItem(Protocol):
@@ -65,16 +66,41 @@ def _abort(
 @app.command("init")
 def init() -> None:
     """Initialize Yardstiq modules and algorithms."""
-    module_errors = _register_items(
-        LIST_MODULES, "Module", push_module_qall, add_module
-    )
-    algo_errors = _register_items(
-        LIST_ALGORITHMS, "Algorithm", push_algorithm_qall, add_algorithm
+
+    folder = Path(str(files("yardstiq").joinpath("problem")))
+
+    module_files = sorted(
+        f for f in (folder / "00_module").rglob("*.py")
+        if f.name != "__init__.py"
     )
 
-    if module_errors or algo_errors:
-        raise typer.Exit(code=1)
-    
+    for module in module_files:  
+        add_to_db(
+            path=module,
+            loader=load_modules,
+            pusher=push_module_qall,
+            db_adder=add_module,
+            requirements=["qiskit", "qall"],
+            label="module",
+        )  
+
+    algorithm_files = sorted(
+        f for d in folder.iterdir()
+        if d.is_dir() and d.name != "00_module" and not d.name.startswith("__")
+        for f in d.rglob("*.py")
+        if f.name != "__init__.py"
+    )
+
+    for algorithm in algorithm_files:
+        add_to_db(
+            path=algorithm,
+            loader=load_algorithms,
+            pusher=push_algorithm_qall,
+            db_adder=add_algorithm,
+            requirements=["qiskit", "qall"],
+            label="algorithm",
+        )
+
 
 @app.command("run")
 def run(
@@ -231,9 +257,6 @@ def _register_items(
         )
 
     return had_errors
-
-
-
 
 
 @app.command("reset")

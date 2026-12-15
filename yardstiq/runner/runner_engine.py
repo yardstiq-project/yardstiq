@@ -48,4 +48,3 @@ class RunnerEngine(ABC):
     @abstractmethod
     def __and__(self, other):
         pass
-    
