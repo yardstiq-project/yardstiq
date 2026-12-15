@@ -1,6 +1,7 @@
 from collections.abc import Callable, Iterable
 from pathlib import Path
 from typing import NoReturn, Protocol, TypeVar
+from importlib.resources import files
 
 import typer
 from rich.panel import Panel
@@ -66,7 +67,7 @@ def _abort(
 def init() -> None:
     """Initialize Yardstiq modules and algorithms."""
 
-    folder = Path("./yardstiq/problem/")
+    folder = Path(str(files("yardstiq").joinpath("problem")))
 
     module_files = sorted(
         f for f in (folder / "00_module").rglob("*.py")
