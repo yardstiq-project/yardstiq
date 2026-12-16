@@ -1,7 +1,6 @@
 import typer
-from yardstiq.core.resource import list_provider_resources
 from .utils import resource_renderable, list_resources_table, console, err_console
-
+from yardstiq.core.engine_selector import select_runner_engine
 resource_cli = typer.Typer(
     name="resource", help="Resources for Yardstiq", no_args_is_help=True
 )
@@ -14,7 +13,9 @@ def list_resources(
     ),
 ):
     """Prints all resources available"""
-    lst = list_provider_resources(local)
+
+    store = select_runner_engine()
+    lst = store.list_provider_resources(local)
     if lst is None:
         err_console.print("[bold red]Error:[/bold red] Not connected to provider.")
         raise typer.Exit(code=1)
@@ -23,6 +24,7 @@ def list_resources(
         raise typer.Exit(code=1)
     table = list_resources_table(lst)
     console.print(table)
+
 
 
 @resource_cli.command("info")
@@ -34,7 +36,8 @@ def resource_info(
 ):
     """Prints specific resource available"""
 
-    lst = list_provider_resources(local)
+    store = select_runner_engine()
+    lst = store.list_provider_resources(local)
     if lst is None:
         err_console.print("[bold red]Error:[/bold red] Not connected to provider.")
         raise typer.Exit(code=1)

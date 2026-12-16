@@ -31,3 +31,5 @@ class Algorithm:
     version: str
     hash: Optional[str]
     id: Optional[str]
+    constraints : dict
+    storage : str

@@ -2,7 +2,7 @@ from typing import Optional
 import qall
 import typer
 
-from yardstiq.core.provider import login_provider_ys, logout_provider_ys
+from yardstiq.core.engine_selector import select_runner_engine
 
 from .utils import console, err_console
 
@@ -59,8 +59,10 @@ def login(
             "[bold yellow]Warning:[/bold yellow] No credential flags passed (e.g., --api-key=XYZ)."
         )
 
+    runner = select_runner_engine()
+
     try:
-        authenticated = login_provider_ys(provider_name, creds)
+        authenticated = runner.login(provider_name, creds)
         if not authenticated:
             err_console.print(
                 f"[bold red]Error:[/bold red] Failed to authenticate on [bold cyan]{provider_name}[/bold cyan]."
@@ -94,7 +96,10 @@ def login(
 @provider_cli.command("logout")
 def logout():
     """Log out from the currently active compute provider."""
-    old_provider = logout_provider_ys()
+
+    runner = select_runner_engine()
+
+    old_provider = runner.logout()
 
     if old_provider:
         console.print(

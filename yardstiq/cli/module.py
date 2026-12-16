@@ -9,7 +9,9 @@ from yardstiq.database.data_base import (
     delete_module,
     list_modules,
 )
-from yardstiq.registry.push_qall import push_module_qall
+from yardstiq.core.engine_selector import select_store_engine
+
+
 
 from .utils import (
     clear_db,
@@ -42,11 +44,15 @@ def module_add(
     ),
 ):
     """Add one or more modules to Yardstiq."""
+
+    store = select_store_engine()
+
     add_to_db(
         path=path,
         loader=load_modules,
-        pusher=push_module_qall,
-        db_adder=add_module,
+        pusher=store.add_module,
+        store= store,
+        db_adder=add_module,  
         requirements=requirement,
         label="module",
     )

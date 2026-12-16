@@ -1,5 +1,5 @@
-import enum
+from enum import Enum
 
 
-class EngineType(enum):
+class EngineType(Enum):
     QALL_HASH = "qall hash"

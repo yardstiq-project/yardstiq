@@ -9,9 +9,12 @@ class Module:
 
     name: str
     version: str
+    id: Optional[str]
+    hash: Optional[str]
+    constraints : dict
+    storage : str
     tags: list[str] = field(default_factory=list)
-    id: Optional[str] = None
-    hash: Optional[str] = None
+
 
 
 @dataclass(frozen=True)

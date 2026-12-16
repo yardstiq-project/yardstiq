@@ -13,9 +13,12 @@ from yardstiq.object import Algorithm
 from yardstiq.runner.runner_engine import RunnerEngine
 from yardstiq.object.compatibility import Compatibility
 from yardstiq.object.workflow import WorkflowInfo, WorkflowRun
-from .utils import collect_constraints, _get_local_provider
+from yardstiq.core.check_compatibility import SUPPORTED_CONSTRAINTS
+from yardstiq.object.engine_type import EngineType
+
 from .resource import log_to_provider, LOCAL_RESOURCES
 
+from .utils import _get_local_provider
 
 logger = logging.getLogger(__name__)
 
@@ -33,12 +36,51 @@ SPEC_CONSTRAINTS: dict[str, str] = {
 
 
 class QallRunner(RunnerEngine):
+
     name: str = "qall"
+    version = "1.0"
+    type = EngineType.QALL_HASH
+
+
+    @staticmethod
+    def list_provider_resources(local: bool = False) -> None | list[Resource]:
+        """Returns all resources available from provider"""
+
+        if not local:
+            provider = log_to_provider()
+            if provider is None:
+                return None
+            lst = provider.list_quantum_resources()
+        else:
+            lst = LOCAL_RESOURCES.list_quantum_resources()
+
+        return lst
+
 
     @classmethod
-    def find_resource(cls, workflow_info: WorkflowInfo) -> Resource:
+    def _constraint_dict(cls, resource : Resource) -> dict:
+        dct = {}
+
+        for elem in SUPPORTED_CONSTRAINTS:
+            qall_spec = SPEC_CONSTRAINTS.get(elem)
+            if qall_spec is None:
+                dct[elem] = None
+                continue
+            
+            val = getattr(resource.qpu, qall_spec, None)
+            if val is None:
+                dct[elem] = None
+            else:
+                dct[elem] = cls._normalize_val(val)
+        return dct
+                    
+
+    @classmethod
+    def find_resource(cls, workflow_info: WorkflowInfo) -> tuple[Resource, dict]:
         resources = cls._get_resources(workflow_info.local)
-        return cls._check_availability(workflow_info.config.qpu, resources)
+        resource = cls._check_availability(workflow_info.config.qpu, resources)
+        constraints = cls._constraint_dict(resource)
+        return resource, constraints
 
     @classmethod
     def run(
@@ -97,6 +139,14 @@ class QallRunner(RunnerEngine):
         ]
 
     @staticmethod
+    def _normalize_val(val: Any) -> Any:
+        if isinstance(val, Enum):
+            return val.value
+        if isinstance(val, (list, tuple, set, frozenset)):
+            return [v.value if isinstance(v, Enum) else v for v in val]
+        return val
+
+    @staticmethod
     def _check_availability(qpu: str, resources: list[Resource]) -> Resource:
         matching = [res for res in resources if res.name == qpu]
 
@@ -149,88 +199,11 @@ class QallRunner(RunnerEngine):
         return WorkflowRun(workflow, version=algorithm.version, result=res)
 
     @staticmethod
-    def _normalize_val(val: Any) -> Any:
-        if isinstance(val, Enum):
-            return val.value
-        if isinstance(val, (list, tuple, set, frozenset)):
-            return [v.value if isinstance(v, Enum) else v for v in val]
-        return val
-
-    @staticmethod
     def select_algorithm(compatibilities: list[Compatibility]) -> Algorithm | None:
         for element in compatibilities:
             if element.status:
                 return element.algorithm
         return None
-
-    @staticmethod
-    def _meets_constraint(key: str, required: Any, available: Any) -> bool:
-        """Evaluate whether a QPU spec satisfies an algorithm constraint."""
-        if key.startswith("min"):
-            return bool(available >= required)
-        if key.startswith("max"):
-            return bool(available <= required)
-        if isinstance(required, Collection) and not isinstance(required, (str, bytes)):
-            if isinstance(available, Collection) and not isinstance(
-                available, (str, bytes)
-            ):
-                return set(required).issubset(set(available))
-            return False
-        return bool(available == required)
-
-    @classmethod
-    def check_algorithm_compatibility(
-        cls, algorithm: Algorithm, resource: Resource
-    ) -> Compatibility:
-        """Evaluate all quantum hardware constraints of an algorithm against a QPU resource."""
-        if algorithm.hash is None:
-            raise ValueError(
-                f"Algorithm '{algorithm.name}' is missing a Qall registry hash."
-            )
-
-        constraints: dict[str, Any] = {}
-        collect_constraints(algorithm.hash, constraints)
-
-        is_compatible = True
-        comparison: dict[str, tuple[str, str, str]] = {}
-
-        for key, limit in constraints.items():
-            limit_val = cls._normalize_val(limit)
-
-            qpu_attr = SPEC_CONSTRAINTS.get(key)
-            if not qpu_attr:
-                comparison[key] = (str(limit_val), "N/A", "[yellow]SKIP[/yellow]")
-                continue
-
-            raw_spec = getattr(resource.qpu, qpu_attr, None)
-            if raw_spec is None:
-                comparison[key] = (str(limit_val), "None", "[yellow]SKIP[/yellow]")
-                continue
-
-            spec_val = cls._normalize_val(raw_spec)
-            passed = cls._meets_constraint(key, limit_val, spec_val)
-
-            if not passed:
-                is_compatible = False
-                comparison[key] = (
-                    str(limit_val),
-                    str(spec_val),
-                    "[bold red]FAIL[/bold red]",
-                )
-            else:
-                comparison[key] = (
-                    str(limit_val),
-                    str(spec_val),
-                    "[bold green]OK[/bold green]",
-                )
-
-        return Compatibility(
-            name=algorithm.name,
-            hash=algorithm.hash,
-            status=is_compatible,
-            constraints=comparison,
-            algorithm=algorithm,
-        )
 
     @staticmethod
     def login(provider_name, **kwargs) -> bool:
@@ -256,12 +229,3 @@ class QallRunner(RunnerEngine):
             lst = LOCAL_RESOURCES.list_quantum_resources()
 
         return lst
-
-
-    @classmethod
-    def __and__(self, other) -> bool:
-        if getattr(other, "type", None) == None:
-            raise TypeError("Error: No type found for other engine")
-        
-        return self.type == other.type
-

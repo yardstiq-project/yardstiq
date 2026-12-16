@@ -3,17 +3,17 @@ from collections.abc import Collection
 from enum import Enum
 from typing import Any
 
-from qall.core import run as qall_run
-from qall.core.daemon import push_artifact
-from qall.core.workflow_run import WorkflowRunStatus
-from qall.object.resource import ExecutionMode, Resource
+from .push_qall import push_algorithm_qall, push_module_qall
 
 
-from yardstiq.object import Algorithm
+from yardstiq.object import Algorithm, AlgorithmDef, ModuleDef
 from ..store_engine import StoreEngine
 from yardstiq.object.compatibility import Compatibility
 from yardstiq.object.workflow import WorkflowInfo, WorkflowRun
 from yardstiq.object.engine_type import EngineType
+from yardstiq.object.engine_type import EngineType
+
+from .utils import _collect_constraints
 
 
 class QallStore(StoreEngine):
@@ -22,29 +22,16 @@ class QallStore(StoreEngine):
     type = EngineType.QALL_HASH
 
     @staticmethod
-    def list_algorithms() -> dict[str, list[Algorithm]]:
-        
-        pass
+    def add_algorithm(folder: str, algorithm: AlgorithmDef, requirement: list[str]) -> str:
+        return push_algorithm_qall(folder, algorithm, requirement, )
 
     @staticmethod
-    def add_algorithm() -> bool:
-        pass
-
-    @staticmethod
-    def add_module() -> bool:
-        pass    
+    def add_module(folder: str, module: ModuleDef, requirement: list[str]) -> str:
+        return push_module_qall(folder, module, requirement)
     
     @staticmethod
-    def compatibility_check(cls, problem: str, resource: Any) -> list[Compatibility]:
-        pass
+    def collect_constraints(hash : str) -> dict:
+        constraints: dict[str, Any] = {}
+        _collect_constraints(hash, constraints)
+        return constraints
     
-    @staticmethod
-    def find_algorithm(workflow_info: WorkflowInfo, resource: Any) -> Algorithm:
-        pass
-    
-    @classmethod
-    def __and__(self, other) -> bool:
-        if getattr(other, "type", None) == None:
-            raise TypeError("Error: No type found for other engine")
-        
-        return self.type == other.type

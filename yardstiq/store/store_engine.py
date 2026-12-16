@@ -1,11 +1,14 @@
-from abc import ABC, abstractmethod
+from abc import ABC, abstractmethod, ABCMeta
 from yardstiq.object.workflow import WorkflowRun, WorkflowInfo
 from typing import Any
-from yardstiq.object.algorithm import Algorithm
+from yardstiq.object import Algorithm, AlgorithmDef, ModuleDef
 from yardstiq.object.compatibility import Compatibility
 from yardstiq.object.engine_type import EngineType
+from yardstiq.object.engine_meta import EngineMeta
 
-class StoreEngine(ABC):
+
+
+class StoreEngine(ABC, metaclass= EngineMeta):
     """A virtual class to represents Yardstiq backbone store engine"""
 
     type : EngineType
@@ -17,21 +20,23 @@ class StoreEngine(ABC):
         pass
 
     @abstractmethod
-    def add_algorithm() -> bool:
+    def add_algorithm(folder: str, algorithm: AlgorithmDef, requirement: list[str]) -> str:
         pass
 
     @abstractmethod
-    def add_module() -> bool:
+    def add_module(folder: str, module: ModuleDef, requirement: list[str]) -> str:
         pass    
 
     @abstractmethod
-    def compatibility_check(cls, problem: str, resource: Any) -> list[Compatibility]:
+    def collect_constraints(hash : str) -> dict:
+        pass
+
+    @abstractmethod
+    def compatibility_check(cls, problem: str, constraint: dict) -> list[Compatibility]:
         pass
 
     @abstractmethod
     def find_algorithm(workflow_info: WorkflowInfo, resource: Any) -> Algorithm:
         pass
 
-    @abstractmethod
-    def __and__(self, other) -> bool:
-        pass
+

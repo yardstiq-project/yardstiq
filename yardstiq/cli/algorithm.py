@@ -10,7 +10,7 @@ from yardstiq.database.data_base import (
     delete_algorithm,
     list_algorithms,
 )
-from yardstiq.registry.push_qall import push_algorithm_qall
+from yardstiq.core.engine_selector import select_store_engine
 
 from .utils import (
     add_to_db,
@@ -44,10 +44,14 @@ def algorithm_add(
     ),
 ):
     """Import one or more algorithms to Yardstiq."""
+
+    store = select_store_engine()
+
     add_to_db(
         path=path,
         loader=load_algorithms,
-        pusher=push_algorithm_qall,
+        pusher=store.add_algorithm,
+        store=store,
         db_adder=add_algorithm,
         requirements=requirement,
         label="algorithm",

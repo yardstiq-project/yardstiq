@@ -22,21 +22,24 @@ def create_algorithm_dict(data: list) -> dict[str, list[Algorithm]]:
 
 def _module(data: tuple) -> Module:
     return Module(
+        id=data[0],
         name=data[1],
         version=data[2],
-        tags=json.loads(data[4]) if data[4] else [],
-        id=data[0],
         hash=data[3],
+        tags=json.loads(data[4]) if data[4] else [],
+        constraints=json.loads(data[5]) if data[5] else {},
+        storage= data[6]
     )
-
 
 def _algorithm(data: tuple) -> Algorithm:
     return Algorithm(
         name=f"{data[1]}:{data[2]}",
+        id=data[0],
         problem=data[1],
         version=data[2],
-        id=data[0],
         hash=data[3],
+        constraints=json.loads(data[4]) if data[4] else {},
+        storage= data[5]
     )
 
 

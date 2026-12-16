@@ -18,15 +18,14 @@ from yardstiq.database.data_base import (
 )
 from yardstiq.object import Compatibility
 from yardstiq.object.instance import Instance
-from yardstiq.registry.push_qall import push_algorithm_qall, push_module_qall
-
+from yardstiq.core.check_compatibility import compatibility_checker
 from .algorithm import algo_cli
 from .module import module_cli
 from .provider import provider_cli
 from .resource import resource_cli
 from .utils import console, create_config, debug_print, err_console, add_to_db, load_algorithms, load_modules
 
-
+from yardstiq.core.engine_selector import select_store_engine
 
 
 class RegistrableItem(Protocol):
@@ -74,11 +73,14 @@ def init() -> None:
         if f.name != "__init__.py"
     )
 
+    store = select_store_engine()
+
     for module in module_files:  
         add_to_db(
             path=module,
             loader=load_modules,
-            pusher=push_module_qall,
+            pusher=store.add_module,
+            store=store,
             db_adder=add_module,
             requirements=["qiskit", "qall"],
             label="module",
@@ -95,7 +97,8 @@ def init() -> None:
         add_to_db(
             path=algorithm,
             loader=load_algorithms,
-            pusher=push_algorithm_qall,
+            pusher=store.add_algorithm,
+            store=store,
             db_adder=add_algorithm,
             requirements=["qiskit", "qall"],
             label="algorithm",
@@ -173,10 +176,10 @@ def run(
     try:
         resource, constraint = ys_runner_engine.find_resource(workflow_info)
         if debug:
-            summary = ys_runner_engine.resource_summary(resource, constraint)
+            summary = ys_runner_engine.resource_summary(resource)
             print_resource_summary(summary)
 
-        compatible_algos: list[Compatibility] = ys_store_engine.compatibility_check(
+        compatible_algos: list[Compatibility] = compatibility_checker(
             workflow_info.instance.problem, constraint
         )
         if debug:

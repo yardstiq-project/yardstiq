@@ -18,9 +18,10 @@ from yardstiq.database.data_base import (
     list_algorithm_uuid,
     list_module_uuid,
 )
-from yardstiq.store.qall.qall_engine import collect_constraints
 from yardstiq.object import AlgorithmDef, ModuleDef
 from yardstiq.object.config import Config
+
+from yardstiq.store import StoreEngine
 
 ComponentT = TypeVar("ComponentT", ModuleDef, AlgorithmDef)
 
@@ -276,11 +277,9 @@ def _build_component_info(
     title: str,
     version: str,
     hash: Optional[str],
+    constraints : dict,
     tags: Optional[list[str]] = None,
 ) -> RenderableType:
-    constraints: dict[str, int | float] = {}
-    if hash:
-        collect_constraints(hash, constraints)
 
     header = (
         f"[bold cyan]{title}[/] [dim]({version})[/]\n"
@@ -327,6 +326,7 @@ def algorithm_info(algorithm_id: str) -> Optional[RenderableType]:
             algorithm.name,
             algorithm.version,
             algorithm.hash,
+            algorithm.constraints,
             None,
         )
         for _, algorithms in data.items()
@@ -339,14 +339,14 @@ def module_info(module_id: str) -> Optional[RenderableType]:
     data = list_module_uuid(module_id)
     if not data:
         return None
-
     render = [
         _build_component_info(
-            module.id,
-            module.name,
-            module.version,
-            module.hash,
-            module.tags,
+            item_id=module.id,
+            title=module.name,
+            version=module.version,
+            hash=module.hash,
+            tags=module.tags,
+            constraints=module.constraints
         )
         for _, modules in data.items()
         for module in modules
@@ -358,6 +358,7 @@ def add_to_db(
     path: Path,
     loader: Callable[[str], Sequence[ComponentT]],
     pusher: Callable[[str, ComponentT, list[str]], str],
+    store : StoreEngine,
     db_adder: Callable[[ComponentT, str], str | None],
     requirements: list[str],
     label: str,
@@ -388,6 +389,7 @@ def add_to_db(
                 f"[cyan]Pushing [bold]{item.name}[/bold] to Qall registry...[/cyan]"
             ):
                 item_hash = pusher(folder, item, requirements)
+                constraints = store.collect_constraints(item_hash)
         except Exception as e:
             err_console.print(
                 f"[bold red]Error:[/bold red] Failed to push [bold cyan]{item.name}[/bold cyan]: {e}"
@@ -395,7 +397,7 @@ def add_to_db(
             had_errors = True
             continue
 
-        if not db_adder(item, item_hash):
+        if not db_adder(item, item_hash, constraints, store.type.value):
             err_console.print(
                 f"[bold red]Error:[/bold red] {label.capitalize()} [bold cyan]{item.name}[/bold cyan] "
                 f"is already registered ([dim]{item_hash}[/dim])"
