@@ -2,8 +2,7 @@ from .instance import Instance
 from yardstiq.object.config import Config
 from yardstiq.object.dataset import Dataset
 from dataclasses import dataclass
-from qall.object.workflow_run import WorkflowRun as QallWorkflow
-
+from typing import Any
 
 @dataclass(frozen=True)
 class WorkflowInfo:
@@ -33,4 +32,4 @@ class WorkflowRun:
 
     workflow: WorkflowInfo
     version: str
-    result: tuple[QallWorkflow, list | None]
+    result: tuple[Any, list | None]

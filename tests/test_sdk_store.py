@@ -14,6 +14,8 @@ def sample_registry(monkeypatch):
         tags=["cpu", "init"],
         id="id-1",
         hash="h-1",
+        constraints={},
+        storage="qall",
     )
     m_v1 = Module(
         name="ansatz",
@@ -21,6 +23,8 @@ def sample_registry(monkeypatch):
         tags=["qpu", "qaoa"],
         id="id-2",
         hash="h-2",
+        constraints={},
+        storage="qall",
     )
     m_v2 = Module(
         name="ansatz",
@@ -28,6 +32,8 @@ def sample_registry(monkeypatch):
         tags=["qpu", "qaoa", "optimized"],
         id="id-3",
         hash="h-3",
+        constraints={},
+        storage="qall",
     )
 
     catalog = {

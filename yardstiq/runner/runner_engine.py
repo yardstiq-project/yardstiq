@@ -5,6 +5,7 @@ from yardstiq.object.algorithm import Algorithm
 from yardstiq.object.compatibility import Compatibility
 from yardstiq.object.engine_type import EngineType
 from yardstiq.object.engine_meta import EngineMeta
+from yardstiq.object.resource_info import ResourceInfo
 
 class RunnerEngine(ABC,  metaclass= EngineMeta):
     """A virtual class to represents Yardstiq backbone runner engine"""
@@ -40,4 +41,12 @@ class RunnerEngine(ABC,  metaclass= EngineMeta):
 
     @abstractmethod
     def list_provider_resources(local : bool) -> list:
+        pass
+
+    @abstractmethod
+    def resource_info(resource: Any) -> ResourceInfo:
+        pass
+
+    @abstractmethod
+    def list_resource_info(lst: list[Any]) -> list[ResourceInfo]:
         pass

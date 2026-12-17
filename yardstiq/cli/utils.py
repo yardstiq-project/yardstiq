@@ -7,7 +7,6 @@ from types import ModuleType
 from typing import Callable, Optional, Sequence, TypeVar
 
 import typer
-from qall.object.resource import Resource, ResourceAvailability
 from rich import box
 from rich.columns import Columns
 from rich.console import Console, Group, RenderableType
@@ -20,6 +19,7 @@ from yardstiq.database.data_base import (
 )
 from yardstiq.object import AlgorithmDef, ModuleDef
 from yardstiq.object.config import Config
+from yardstiq.object.resource_info import ResourceInfo
 
 from yardstiq.store import StoreEngine
 
@@ -105,15 +105,14 @@ def load_algorithms(file_path: str) -> list[AlgorithmDef]:
     return _load_objects(file_path, AlgorithmDef)
 
 
-def _fmt_availability(avail: ResourceAvailability) -> str:
-    val = avail.value
-    if avail == ResourceAvailability.available:
-        return f"[bold green]{val}[/]"
-    if avail == ResourceAvailability.unavailable:
-        return f"[bold red]{val}[/]"
-    if avail == ResourceAvailability.maintenance:
-        return f"[bold yellow]{val}[/]"
-    return f"[dim]{val}[/]"
+def _fmt_availability(avail: str) -> str:
+    if avail == "available":
+        return f"[bold green]{avail}[/]"
+    if avail == "unavailable":
+        return f"[bold red]{avail}[/]"
+    if avail == "maintenance":
+        return f"[bold yellow]{avail}[/]"
+    return f"[dim]{avail}[/]"
 
 
 def _fmt_qpu_type(qpu_type: str) -> str:
@@ -148,33 +147,21 @@ def format_component_hash(component_hash: Optional[str]) -> str:
     """Format a module or algorithm hash for display."""
     return component_hash or "[italic yellow]not pushed[/italic yellow]"
 
-
-def resource_renderable(res: Resource) -> RenderableType:
+def resource_renderable(res: ResourceInfo) -> RenderableType:
     """Build a Rich Renderable describing a single compute resource."""
     header = (
-        f"[bold cyan]{res.name}[/] [dim]({res.id})[/]\n"
-        f"[dim]Provider:[/] [bold]{res.provider or 'N/A'}[/]  |  "
-        f"[dim]Region:[/] {_fmt_dim_unknown(res.region or 'N/A')}  |  "
-        f"[dim]Availability:[/] {_fmt_availability(res.availability)}"
+        f"[bold cyan]{res.info.name}[/] [dim]({res.info.id})[/]\n"
+        f"[dim]Provider:[/] [bold]{res.info.provider or 'N/A'}[/]  |  "
+        f"[dim]Region:[/] {_fmt_dim_unknown(res.info.region or 'N/A')}  |  "
+        f"[dim]Availability:[/] {_fmt_availability(res.info.availability)}"
     )
-    if res.description:
-        header += f"\n[italic dim]{res.description}[/]"
+    if res.info.description:
+        header += f"\n[italic dim]{res.info.description}[/]"
 
     price_table = Table(show_header=False, box=None, padding=(0, 1))
-    p = res.price
-    if p.price_per_hour > 0:
-        price_table.add_row(
-            "[dim]Hour :[/]", f"[bold green]{p.price_per_hour:.2f} {p.currency}/h[/]"
-        )
-    if p.price_per_shot > 0:
-        price_table.add_row(
-            "[dim]Shot :[/]", f"[bold green]{p.price_per_shot:.5f} {p.currency}[/]"
-        )
-    if p.price_per_circuit > 0:
-        price_table.add_row(
-            "[dim]Circuit :[/]",
-            f"[bold green]{p.price_per_circuit:.4f} {p.currency}[/]",
-        )
+    p = res.pricing.content
+    for key, value in p.items():
+        price_table.add_row(f"[dim]{key.replace('_', ' ').capitalize()}[/]", f"[green]{value:.4f} {res.pricing.currency}/h[/]")
     if not price_table.rows:
         price_table.add_row("[dim]Cost :[/]", "[green]Free / Included[/]")
 
@@ -186,31 +173,32 @@ def resource_renderable(res: Resource) -> RenderableType:
     )
 
     panels = []
-    if res.qpu:
-        q = res.qpu
+    if res.qpu_specs:
+        q = res.qpu_specs
         qpu_table = Table(show_header=False, box=None, padding=(0, 1))
+
         qpu_table.add_row("[dim]Model :[/]", f"[bold]{q.model_name or 'N/A'}[/]")
-        qpu_table.add_row("[dim]Type :[/]", _fmt_qpu_type(q.type.value))
+        qpu_table.add_row("[dim]Type :[/]", _fmt_qpu_type(q.type))
         qpu_table.add_row(
-            "[dim]Qubits :[/]", f"[bold white on blue] {q.available_qubits} qubits [/]"
+            "[dim]Qubits :[/]", f"[bold white on blue] {q.qubits_count} qubits [/]"
         )
-        qpu_table.add_row("[dim]Modality :[/]", _fmt_modality(q.modality.value))
-        qpu_table.add_row("[dim]Technology :[/]", _fmt_dim_unknown(q.technology.value))
-        qpu_table.add_row("[dim]Topology :[/]", _fmt_dim_unknown(q.topology.value))
+        qpu_table.add_row("[dim]Modality :[/]", _fmt_modality(q.modality))
+        qpu_table.add_row("[dim]Technology :[/]", _fmt_dim_unknown(q.technology))
+        qpu_table.add_row("[dim]Topology :[/]", _fmt_dim_unknown(q.topology))
         qpu_table.add_row(
             "[dim]Limits :[/]",
-            f"{q.max_shots:,} shots | {q.max_ops:,} ops".replace(",", " "),
+            f"{q.shot_limit:,} shots | {q.ops_limit:,} ops".replace(",", " "),
         )
         qpu_table.add_row(
             "[dim]Features :[/]",
-            f"MCM: {'[green]Yes[/]' if q.mcm_support else '[dim]No[/]'} | "
-            f"Reset: {'[green]Yes[/]' if q.reset_support else '[dim]No[/]'} | "
+            f"MCM: {'[green]Yes[/]' if q.mcm else '[dim]No[/]'} | "
+            f"Reset: {'[green]Yes[/]' if q.reset else '[dim]No[/]'} | "
             f"Bookable: {'[green]Yes[/]' if q.bookable else '[dim]No[/]'}",
         )
         if q.gateset:
             qpu_table.add_row("[dim]Gateset :[/]", f"[dim]{', '.join(q.gateset)}[/]")
 
-        border = "yellow" if q.type.value == "physical" else "blue"
+        border = "yellow" if q.type == "physical" else "blue"
         panels.append(
             Panel(
                 qpu_table,
@@ -228,7 +216,7 @@ def resource_renderable(res: Resource) -> RenderableType:
     )
 
 
-def list_resources_table(lst: list[Resource]) -> Table:
+def list_resources_table(lst: list[ResourceInfo]) -> Table:
     """Build a Rich Table of available compute resources."""
     table = Table(
         box=box.ROUNDED,
@@ -244,15 +232,15 @@ def list_resources_table(lst: list[Resource]) -> Table:
     table.add_column("TOPOLOGY")
 
     available_resources = sorted(
-        lst, key=lambda r: (r.qpu.type.value if r.qpu else "", r.name)
+        lst, key=lambda r: (r.qpu_specs.type if r.qpu_specs else "", r.info.name if r.info else "")
     )
 
     last_type = None
     for resource in available_resources:
-        if resource.qpu:
-            qpu_type = resource.qpu.type.value
-            modality = resource.qpu.modality.value
-            topology = resource.qpu.topology.value
+        if resource.info and resource.qpu_specs:
+            qpu_type = resource.qpu_specs.type
+            modality = resource.qpu_specs.modality
+            topology = resource.qpu_specs.topology
         else:
             qpu_type = modality = topology = "N/A"
 
@@ -261,9 +249,9 @@ def list_resources_table(lst: list[Resource]) -> Table:
         last_type = qpu_type
 
         table.add_row(
-            resource.name,
-            _fmt_availability(resource.availability),
-            _fmt_dim_unknown(str(resource.provider)),
+            resource.info.name,
+            _fmt_availability(resource.info.availability),
+            _fmt_dim_unknown(str(resource.info.provider)),
             _fmt_qpu_type(qpu_type),
             _fmt_modality(modality),
             _fmt_dim_unknown(topology),
@@ -359,7 +347,7 @@ def add_to_db(
     loader: Callable[[str], Sequence[ComponentT]],
     pusher: Callable[[str, ComponentT, list[str]], str],
     store : StoreEngine,
-    db_adder: Callable[[ComponentT, str], str | None],
+    db_adder: Callable[[ComponentT, str, dict, str], str | None],
     requirements: list[str],
     label: str,
     transform: Optional[Callable[[ComponentT], ComponentT]] = None,

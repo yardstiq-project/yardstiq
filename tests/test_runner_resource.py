@@ -2,7 +2,10 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock
 import pytest
 
-import yardstiq.core.resource as res_mod
+# Ajuste en `yardstiq.runner.resource` / `yardstiq.runner.qall_runner` selon ton arborescence
+import yardstiq.runner.qall.resource as res_mod
+import yardstiq.runner.qall.qall_runner as qr_mod
+from yardstiq.runner.qall.qall_runner import QallRunner
 
 
 class TestLogToProvider:
@@ -45,34 +48,34 @@ class TestLogToProvider:
         assert client is mock_provider
 
 
-class TestListProviderResources:
+class TestQallRunnerListProviderResources:
     def test_local_mode_uses_local_resources_client(self, monkeypatch):
         expected_resources = [SimpleNamespace(name="local_sim")]
         mock_local_client = MagicMock()
         mock_local_client.list_quantum_resources.return_value = expected_resources
-        monkeypatch.setattr(res_mod, "LOCAL_RESOURCES", mock_local_client)
+        monkeypatch.setattr(qr_mod, "LOCAL_RESOURCES", mock_local_client)
 
         mock_log = MagicMock()
-        monkeypatch.setattr(res_mod, "log_to_provider", mock_log)
+        monkeypatch.setattr(qr_mod, "log_to_provider", mock_log)
 
-        result = res_mod.list_provider_resources(local=True)
+        result = QallRunner.list_provider_resources(local=True)
 
         assert result == expected_resources
         mock_local_client.list_quantum_resources.assert_called_once_with()
         mock_log.assert_not_called()
 
     def test_remote_mode_returns_none_when_not_logged_in(self, monkeypatch):
-        monkeypatch.setattr(res_mod, "log_to_provider", lambda: None)
+        monkeypatch.setattr(qr_mod, "log_to_provider", lambda: None)
 
-        assert res_mod.list_provider_resources(local=False) is None
+        assert QallRunner.list_provider_resources(local=False) is None
 
     def test_remote_mode_returns_provider_quantum_resources(self, monkeypatch):
         expected_resources = [SimpleNamespace(name="remote_qpu_1")]
         mock_provider = MagicMock()
         mock_provider.list_quantum_resources.return_value = expected_resources
-        monkeypatch.setattr(res_mod, "log_to_provider", lambda: mock_provider)
+        monkeypatch.setattr(qr_mod, "log_to_provider", lambda: mock_provider)
 
-        result = res_mod.list_provider_resources(local=False)
+        result = QallRunner.list_provider_resources(local=False)
 
         assert result == expected_resources
         mock_provider.list_quantum_resources.assert_called_once_with()

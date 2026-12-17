@@ -2,7 +2,20 @@ from pathlib import Path
 import pytest
 
 from yardstiq.object import AlgorithmDef, Module
+from yardstiq.object.engine_type import EngineType
 from yardstiq.sdk.algorithm import algorithm
+
+
+def make_module(name: str = "m", version: str = "1.0.0") -> Module:
+    """Helper fournissant les champs obligatoires de la nouvelle dataclass Module."""
+    return Module(
+        name=name,
+        version=version,
+        id=f"id-{name}",
+        hash=f"hash-{name}",
+        constraints={},
+        storage=EngineType.QALL_HASH.value,
+    )
 
 
 class TestAlgorithmDecorator:
@@ -12,8 +25,8 @@ class TestAlgorithmDecorator:
             algorithm(problem="tsp", version=bad_version)  # type: ignore[arg-type]
 
     def test_valid_decoration_creates_algorithm_def_and_preserves_metadata(self):
-        m1 = Module(name="prep", version="1.0.0")
-        m2 = Module(name="solve", version="1.0.0")
+        m1 = make_module(name="prep", version="1.0.0")
+        m2 = make_module(name="solve", version="1.0.0")
 
         @algorithm(problem="maxcut", version="1.2", author="alice", shots=1024)
         def qaoa_pipeline(scale: int) -> list[Module]:
@@ -39,8 +52,8 @@ class TestAlgorithmDecorator:
             [],  # Empty list must be rejected
             None,
             "not_a_list",
-            (Module(name="m", version="1.0"),),  # Tuple instead of list
-            [Module(name="m", version="1.0"), "invalid_element"],  # Mixed list
+            (make_module(name="m", version="1.0"),),  # Tuple instead of list
+            [make_module(name="m", version="1.0"), "invalid_element"],  # Mixed list
             [{"name": "m"}],  # Dict instead of Module instance
         ],
     )

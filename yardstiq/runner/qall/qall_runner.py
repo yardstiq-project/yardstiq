@@ -15,6 +15,7 @@ from yardstiq.object.compatibility import Compatibility
 from yardstiq.object.workflow import WorkflowInfo, WorkflowRun
 from yardstiq.core.check_compatibility import SUPPORTED_CONSTRAINTS
 from yardstiq.object.engine_type import EngineType
+from yardstiq.object.resource_info import ResourceInfo, ResourceMeta, PricingInfo, ResourceSpecs
 
 from .resource import log_to_provider, LOCAL_RESOURCES
 
@@ -206,26 +207,58 @@ class QallRunner(RunnerEngine):
         return None
 
     @staticmethod
-    def login(provider_name, **kwargs) -> bool:
+    def login(provider_name: str, creds: dict[str, Any]) -> bool:
         """Login to provider using Qall"""
-        log = login_provider(provider_name, kwargs)
-        return log
+        return login_provider(provider_name, creds)
 
     @staticmethod
     def logout() -> str:
         return logout_provider()
 
-
     @staticmethod
-    def list_resources(local: bool = False) -> None | list[Resource]:
-        """Returns all resources available from provider"""
+    def resource_info(resource: Resource) -> ResourceInfo:
+        """Constructs a ResourceInfo object from a Resource object"""
 
-        if not local:
-            provider = log_to_provider()
-            if provider is None:
-                return None
-            lst = provider.list_quantum_resources()
+        pricing_content = {}
+        if resource.price:
+            if resource.price.price_per_hour > 0:
+                pricing_content["price_per_hour"] = resource.price.price_per_hour
+            if resource.price.price_per_shot > 0:
+                pricing_content["price_per_shot"] = resource.price.price_per_shot
+            if resource.price.price_per_circuit > 0:
+                pricing_content["price_per_circuit"] = resource.price.price_per_circuit
+        if pricing_content:
+            pricing_info = PricingInfo(currency=resource.price.currency, content=pricing_content)
         else:
-            lst = LOCAL_RESOURCES.list_quantum_resources()
+            pricing_info = PricingInfo(currency=resource.price.currency, content={})
 
-        return lst
+        return ResourceInfo(
+            info = ResourceMeta(
+                name=resource.name,
+                id=resource.id,
+                provider=resource.provider,
+                availability=resource.availability.value,
+                description=resource.description,
+                region=resource.region
+            ),
+            pricing = pricing_info,
+            qpu_specs = ResourceSpecs(
+                model_name=resource.qpu.model_name,
+                type=resource.qpu.type.value,
+                qubits_count=resource.qpu.available_qubits,
+                modality=resource.qpu.modality.value,
+                technology=resource.qpu.technology.value,
+                topology=resource.qpu.topology.value,
+                shot_limit=resource.qpu.max_shots,
+                ops_limit=resource.qpu.max_ops,
+                mcm=resource.qpu.mcm_support,
+                reset=resource.qpu.reset_support,
+                bookable=resource.qpu.bookable,
+                gateset=resource.qpu.gateset if resource.qpu.gateset else []
+            )
+        )
+
+    @classmethod
+    def list_resource_info(cls, lst: list[Resource]) -> list[ResourceInfo]:
+        """Constructs a list of ResourceInfo objects from a list of Resource objects"""
+        return [cls.resource_info(resource) for resource in lst]

@@ -22,7 +22,8 @@ def list_resources(
     elif not lst:
         err_console.print("[bold red]Error:[/bold red] No resources found.")
         raise typer.Exit(code=1)
-    table = list_resources_table(lst)
+    lst_info = store.list_resource_info(lst)
+    table = list_resources_table(lst_info)
     console.print(table)
 
 
@@ -52,5 +53,7 @@ def resource_info(
         )
         raise typer.Exit(code=1)
 
-    r_str = resource_renderable(resource)
+    info = store.resource_info(resource)
+    r_str = resource_renderable(info)
     console.print(r_str)
+

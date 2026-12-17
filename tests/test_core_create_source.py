@@ -2,7 +2,7 @@ import ast
 from types import SimpleNamespace
 import pytest
 
-import yardstiq.core.create_source as cs
+import yardstiq.store.qall.create_source as cs
 
 # --- Dummy functions defined at module level so inspect.getsource() can read them ---
 

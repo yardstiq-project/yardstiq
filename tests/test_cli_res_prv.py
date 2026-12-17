@@ -39,7 +39,11 @@ def test_provider_login_with_extra_args_and_registry(monkeypatch):
     monkeypatch.setattr(
         prov_cli_mod.qall.core, "get_provider_client_by_name", lambda name: mock_client
     )
-    monkeypatch.setattr(prov_cli_mod, "login_provider_ys", lambda name, creds: True)
+
+    mock_runner = MagicMock()
+    mock_runner.login.return_value = True
+    monkeypatch.setattr(prov_cli_mod, "select_runner_engine", lambda: mock_runner)
+
     mock_login_reg = MagicMock()
     monkeypatch.setattr(prov_cli_mod.qall.core, "login_registry", mock_login_reg)
 
@@ -58,6 +62,7 @@ def test_provider_login_with_extra_args_and_registry(monkeypatch):
     assert result.exit_code == 0
     assert "Successfully authenticated on scaleway." in result.output
     assert "Successfully authenticated on https://reg.example.com." in result.output
+    mock_runner.login.assert_called_once_with("scaleway", {"api_key": "tok_123"})
     mock_login_reg.assert_called_once_with(
         registry_domain="https://reg.example.com",
         credentials={"api_key": "tok_123"},
@@ -72,11 +77,10 @@ def test_provider_login_prompts_for_missing_fields(monkeypatch):
     monkeypatch.setattr(
         prov_cli_mod.qall.core, "get_provider_client_by_name", lambda name: mock_client
     )
-    monkeypatch.setattr(
-        prov_cli_mod,
-        "login_provider_ys",
-        lambda name, creds: creds["token"] == "secret",
-    )
+
+    mock_runner = MagicMock()
+    mock_runner.login.side_effect = lambda name, creds: creds.get("token") == "secret"
+    monkeypatch.setattr(prov_cli_mod, "select_runner_engine", lambda: mock_runner)
 
     result = runner.invoke(app, ["provider", "login", "ibm"], input="secret\n")
     assert result.exit_code == 0
@@ -84,12 +88,15 @@ def test_provider_login_prompts_for_missing_fields(monkeypatch):
 
 
 def test_provider_logout_logged_in_and_already_out(monkeypatch):
-    monkeypatch.setattr(prov_cli_mod, "logout_provider_ys", lambda: "scaleway")
+    mock_runner = MagicMock()
+    monkeypatch.setattr(prov_cli_mod, "select_runner_engine", lambda: mock_runner)
+
+    mock_runner.logout.return_value = "scaleway"
     res_out = runner.invoke(app, ["provider", "logout"])
     assert res_out.exit_code == 0
     assert "Dropped provider credentials successfully from scaleway." in res_out.output
 
-    monkeypatch.setattr(prov_cli_mod, "logout_provider_ys", lambda: "")
+    mock_runner.logout.return_value = ""
     res_already = runner.invoke(app, ["provider", "logout"])
     assert res_already.exit_code == 0
     assert "Already logged out." in res_already.output
@@ -99,17 +106,21 @@ def test_provider_logout_logged_in_and_already_out(monkeypatch):
 
 
 def test_resource_ls_error_and_success(monkeypatch):
-    # Not connected -> exit code 1
-    monkeypatch.setattr(res_cli_mod, "list_provider_resources", lambda local: None)
+    mock_runner = MagicMock()
+    monkeypatch.setattr(res_cli_mod, "select_runner_engine", lambda: mock_runner)
+
+    # Non connecté -> exit code 1
+    mock_runner.list_provider_resources.return_value = None
     assert runner.invoke(app, ["resource", "ls"]).exit_code == 1
 
-    # Empty list -> exit code 1
-    monkeypatch.setattr(res_cli_mod, "list_provider_resources", lambda local: [])
+    # Liste vide -> exit code 1
+    mock_runner.list_provider_resources.return_value = []
     assert runner.invoke(app, ["resource", "ls", "--local"]).exit_code == 1
 
-    # Valid list -> exit code 0
+    # Liste valide -> exit code 0
     fake_res = [SimpleNamespace(name="local_qpu")]
-    monkeypatch.setattr(res_cli_mod, "list_provider_resources", lambda local: fake_res)
+    mock_runner.list_provider_resources.return_value = fake_res
+    mock_runner.list_resource_info.return_value = fake_res
     monkeypatch.setattr(
         res_cli_mod, "list_resources_table", lambda lst: "RESOURCES_TABLE"
     )
@@ -117,20 +128,24 @@ def test_resource_ls_error_and_success(monkeypatch):
     res_ok = runner.invoke(app, ["resource", "ls", "-l"])
     assert res_ok.exit_code == 0
     assert "RESOURCES_TABLE" in res_ok.output
+    mock_runner.list_resource_info.assert_called_once_with(fake_res)
 
 
 def test_resource_info_found_and_not_found(monkeypatch):
     fake_res = SimpleNamespace(name="qpu_target")
+    mock_runner = MagicMock()
+    mock_runner.list_provider_resources.return_value = [fake_res]
+    mock_runner.resource_info.side_effect = lambda r: SimpleNamespace(name=r.name)
+
+    monkeypatch.setattr(res_cli_mod, "select_runner_engine", lambda: mock_runner)
     monkeypatch.setattr(
-        res_cli_mod, "list_provider_resources", lambda local: [fake_res]
-    )
-    monkeypatch.setattr(
-        res_cli_mod, "resource_renderable", lambda r: f"DETAILS:{r.name}"
+        res_cli_mod, "resource_renderable", lambda info: f"DETAILS:{info.name}"
     )
 
     res_ok = runner.invoke(app, ["resource", "info", "qpu_target", "--local"])
     assert res_ok.exit_code == 0
     assert "DETAILS:qpu_target" in res_ok.output
+    mock_runner.resource_info.assert_called_once_with(fake_res)
 
     res_missing = runner.invoke(app, ["resource", "info", "qpu_missing", "--local"])
     assert res_missing.exit_code == 1

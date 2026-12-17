@@ -1,13 +1,12 @@
-from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 import pytest
 import typer
 
-from qall.object.resource import ResourceAvailability
 from yardstiq.object import AlgorithmDef, ModuleDef
 from yardstiq.object.config import Config
 import yardstiq.cli.utils as cli_utils
+
 
 # --- Top-level callables so inspect.getsourcefile / co_firstlineno work cleanly ---
 
@@ -69,16 +68,13 @@ class TestLoaders:
             "def fn_b(): return 2\n"
             "def fn_a(): return 1\n"
             "def fn_algo(): return []\n"
-            "# Out-of-order definitions to verify sorting by co_firstlineno\n"
             "mod_late = ModuleDef(name='mod_late', function=fn_b, version='1.0')\n"
             "mod_early = ModuleDef(name='mod_early', function=fn_a, version='1.0')\n"
             "algo_one = AlgorithmDef(name='algo_one', problem='tsp', version='1.0', function=fn_algo)\n",
             encoding="utf-8",
         )
 
-        # Patch path to match target_file since inspect.getsourcefile points to temp file
         loaded_mods = cli_utils.load_modules(str(target_file))
-        # Because ModuleDef.path inspects fn_b/fn_a sourcefile, filter or verify _import_py_module directly
         py_mod = cli_utils._import_py_module(target_file.resolve())
         assert hasattr(py_mod, "mod_late")
         assert hasattr(py_mod, "mod_early")
@@ -155,9 +151,10 @@ class TestFormattingAndRenderables:
         assert "not pushed" in cli_utils.format_component_hash(None)
 
     def test_availability_qpu_type_and_modality_formatters(self):
-        assert "green" in cli_utils._fmt_availability(ResourceAvailability.available)
-        assert "red" in cli_utils._fmt_availability(ResourceAvailability.unavailable)
-        assert "yellow" in cli_utils._fmt_availability(ResourceAvailability.maintenance)
+        assert "green" in cli_utils._fmt_availability("available")
+        assert "red" in cli_utils._fmt_availability("unavailable")
+        assert "yellow" in cli_utils._fmt_availability("maintenance")
+        assert "dim" in cli_utils._fmt_availability("other")
 
         assert "yellow" in cli_utils._fmt_qpu_type("physical")
         assert "blue" in cli_utils._fmt_qpu_type("emulator")
@@ -168,60 +165,62 @@ class TestFormattingAndRenderables:
         assert "dark_orange" in cli_utils._fmt_modality("analog")
         assert "dim" in cli_utils._fmt_modality("unknown")
 
-    def _make_sample_resource(
-        self, name="qpu_1", qpu_type="physical", modality="gate_based"
+    def _make_sample_resource_info(
+        self,
+        name="qpu_1",
+        qpu_type="physical",
+        modality="gate_based",
+        pricing_content=None,
     ):
-        qpu = SimpleNamespace(
-            model_name="Eagle r3",
-            type=SimpleNamespace(value=qpu_type),
-            available_qubits=127,
-            modality=SimpleNamespace(value=modality),
-            technology=SimpleNamespace(value="transmon"),
-            topology=SimpleNamespace(value="heavy-hex"),
-            max_shots=100000,
-            max_ops=1000,
-            mcm_support=True,
-            reset_support=False,
-            bookable=True,
-            gateset=["cx", "rz", "sx"],
-        )
-        price = SimpleNamespace(
-            price_per_hour=96.0,
-            price_per_shot=0.0,
-            price_per_circuit=0.0,
-            currency="USD",
-        )
-        return SimpleNamespace(
+        info = SimpleNamespace(
             id="res-id-1",
             name=name,
             provider="ibm",
             region="us-east",
-            availability=ResourceAvailability.available,
+            availability="available",
             description="Superconducting QPU",
-            qpu=qpu,
-            price=price,
+        )
+        qpu_specs = SimpleNamespace(
+            model_name="Eagle r3",
+            type=qpu_type,
+            qubits_count=127,
+            modality=modality,
+            technology="transmon",
+            topology="heavy-hex",
+            shot_limit=100000,
+            ops_limit=1000,
+            mcm=True,
+            reset=False,
+            bookable=True,
+            gateset=["cx", "rz", "sx"],
+        )
+        pricing = SimpleNamespace(
+            content={"price_per_hour": 96.0}
+            if pricing_content is None
+            else pricing_content,
+            currency="USD",
+        )
+        return SimpleNamespace(
+            info=info,
+            qpu_specs=qpu_specs,
+            pricing=pricing,
         )
 
     def test_resource_renderable_and_list_resources_table(self):
-        r1 = self._make_sample_resource("qpu_phys", "physical", "gate_based")
-        r2 = self._make_sample_resource("qpu_emu", "emulator", "analog")
-        r2.price = SimpleNamespace(
-            price_per_hour=0.0,
-            price_per_shot=0.0,
-            price_per_circuit=0.0,
-            currency="EUR",
+        r1 = self._make_sample_resource_info("qpu_phys", "physical", "gate_based")
+        r2 = self._make_sample_resource_info(
+            "qpu_emu", "emulator", "analog", pricing_content={}
         )
 
-        renderable = cli_utils.resource_renderable(r1)
+        renderable_paid = cli_utils.resource_renderable(r1)
+        renderable_free = cli_utils.resource_renderable(r2)
         table = cli_utils.list_resources_table([r2, r1])
 
-        assert renderable is not None
+        assert renderable_paid is not None
+        assert renderable_free is not None
         assert table.row_count == 2
 
     def test_algorithm_and_module_info_found_and_not_found(self, monkeypatch):
-        monkeypatch.setattr(
-            cli_utils, "collect_constraints", lambda h, c: c.update({"min_qubits": 8})
-        )
         monkeypatch.setattr(
             cli_utils,
             "list_algorithm_uuid",
@@ -233,6 +232,7 @@ class TestFormattingAndRenderables:
                             name="tsp:solver:1.0",
                             version="solver:1.0",
                             hash="hash_a",
+                            constraints={"min_qubits": 8, "max_depth": 100},
                         )
                     ]
                 }
@@ -252,6 +252,7 @@ class TestFormattingAndRenderables:
                             version="1.0.0",
                             hash=None,
                             tags=["cpu"],
+                            constraints={},
                         )
                     ]
                 }
@@ -270,12 +271,23 @@ class TestFormattingAndRenderables:
 
 
 class TestDbHelpers:
+    def _make_mock_store(self, constraints=None, store_type="qall"):
+        store = MagicMock()
+        store.collect_constraints.return_value = (
+            {"min_qubits": 4} if constraints is None else constraints
+        )
+        store.type = SimpleNamespace(value=store_type)
+        return store
+
     def test_add_to_db_success_with_transform(self, tmp_path):
         src_file = tmp_path / "algos.py"
         src_file.write_text("# dummy\n", encoding="utf-8")
 
         item = SimpleNamespace(name="algo_x", problem=None)
         added_calls = []
+        mock_store = self._make_mock_store(
+            constraints={"min_qubits": 6}, store_type="qall"
+        )
 
         def fake_transform(it):
             it.problem = "maxcut"
@@ -285,36 +297,44 @@ class TestDbHelpers:
             path=src_file,
             loader=lambda _: [item],
             pusher=lambda folder, it, reqs: "push_hash_123",
-            db_adder=lambda it, h: added_calls.append((it, h)) or "new-uuid",
+            store=mock_store,
+            db_adder=lambda it, h, c, st: added_calls.append((it, h, c, st))
+            or "new-uuid",
             requirements=["numpy"],
             label="algorithm",
             transform=fake_transform,
         )
 
         assert item.problem == "maxcut"
-        assert added_calls == [(item, "push_hash_123")]
+        mock_store.collect_constraints.assert_called_once_with("push_hash_123")
+        assert added_calls == [
+            (item, "push_hash_123", {"min_qubits": 6}, "qall")
+        ]
 
     def test_add_to_db_empty_or_duplicate_exits_with_code_1(self, tmp_path):
         src_file = tmp_path / "mods.py"
         src_file.write_text("# dummy\n", encoding="utf-8")
+        mock_store = self._make_mock_store()
 
         with pytest.raises(typer.Exit) as exc_empty:
             cli_utils.add_to_db(
                 path=src_file,
                 loader=lambda _: [],
                 pusher=MagicMock(),
+                store=mock_store,
                 db_adder=MagicMock(),
                 requirements=[],
                 label="module",
             )
         assert exc_empty.value.exit_code == 1
 
-        # Duplicate / failed DB insert returns None -> exits with code 1
+        # Doublon ou échec d'insertion en DB retournant None -> code 1
         with pytest.raises(typer.Exit) as exc_dup:
             cli_utils.add_to_db(
                 path=src_file,
                 loader=lambda _: [SimpleNamespace(name="mod_dup")],
                 pusher=lambda *_: "same_hash",
+                store=mock_store,
                 db_adder=lambda *_: None,
                 requirements=[],
                 label="module",

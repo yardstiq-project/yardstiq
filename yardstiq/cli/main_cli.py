@@ -25,8 +25,6 @@ from .provider import provider_cli
 from .resource import resource_cli
 from .utils import console, create_config, debug_print, err_console, add_to_db, load_algorithms, load_modules
 
-from yardstiq.core.engine_selector import select_store_engine
-
 
 class RegistrableItem(Protocol):
     """Contract for items (modules/algorithms) registered via the CLI."""
@@ -34,8 +32,6 @@ class RegistrableItem(Protocol):
     name: str
     path: str | Path | None
 
-
-T = TypeVar("T", bound=RegistrableItem)
 
 app = typer.Typer(
     name="ys",
@@ -180,7 +176,7 @@ def run(
             print_resource_summary(summary)
 
         compatible_algos: list[Compatibility] = compatibility_checker(
-            workflow_info.instance.problem, constraint
+            workflow_info.instance.problem, constraint, ys_runner_engine.type
         )
         if debug:
             print_compatibility(compatible_algos, workflow_info.config.qpu)
@@ -209,58 +205,6 @@ def run(
     if artefacts:
         for artefact in artefacts:
             console.print(f"---- Artefact: {artefact.hash}")
-
-
-def _register_items(
-    items: Iterable[T],
-    item_type: str,
-    push_fn: Callable[[str, T, list[str]], str],
-    add_fn: Callable[[T, str], bool],
-) -> bool:
-    """Push items to the Qall registry and register them in the local database."""
-    had_errors = False
-
-    for item in items:
-        item_path = getattr(item, "path", None)
-        source_dir = str(Path(item_path).parent) if item_path else "."
-
-        with console.status(
-            f"[cyan]Pushing [bold]{item.name}[/bold] to Qall registry...[/cyan]"
-        ):
-            try:
-                item_hash = push_fn(source_dir, item, [])
-            except Exception as e:
-                err_console.print(
-                    f"[bold yellow]Warning:[/bold yellow] Failed to push {item_type.lower()} "
-                    f"[bold cyan]{item.name}[/bold cyan] to Qall registry: {e}"
-                )
-                had_errors = True
-                continue
-
-        try:
-            added = add_fn(item, item_hash)
-        except Exception as e:
-            err_console.print(
-                f"[bold yellow]Warning:[/bold yellow] Failed to save {item_type.lower()} "
-                f"[bold cyan]{item.name}[/bold cyan] to local database: {e}"
-            )
-            had_errors = True
-            continue
-
-        if not added:
-            err_console.print(
-                f"[bold yellow]Warning:[/bold yellow] {item_type} [bold cyan]{item.name}[/bold cyan] "
-                f"is already registered ([dim]{item_hash}[/dim])"
-            )
-            continue
-
-        console.print(
-            f"[bold green]✔[/bold green] Successfully added [bold cyan]{item.name}[/bold cyan] "
-            f"to local database ([dim]{item_hash}[/dim])"
-        )
-
-    return had_errors
-
 
 @app.command("reset")
 def reset(
@@ -298,7 +242,7 @@ def print_compatibility(
         )
 
         table.add_column("Constraint", style="cyan")
-        table.add_column("Required", justify="right")
+        table.add_column("Algorithm", justify="right")
         table.add_column("QPU Spec", justify="right")
         table.add_column("Status", justify="center")
 

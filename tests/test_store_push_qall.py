@@ -1,12 +1,13 @@
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import MagicMock
-
-import yardstiq.registry.push_qall as pq
-
-# --- Helpers ---
+import pytest
 
 from yardstiq.object import AlgorithmDef
+import yardstiq.store.qall.push_qall as pq
+
+
+# --- Helpers ---
 
 
 def make_algorithm_def(problem="tsp", version="solver:1.0", modules=None, kwargs=None):
@@ -60,7 +61,6 @@ class TestPushAlgorithmQall:
             def __init__(self, file_path):
                 self.file_path = file_path
                 captured_specs.append(file_path)
-                # Read content while NamedTemporaryFile is still open inside the context
                 captured_files.append(Path(file_path).read_text(encoding="utf-8"))
 
         def fake_push_workflow_on_registry(
@@ -97,7 +97,6 @@ class TestPushAlgorithmQall:
         )
         assert f"def {algo.name}(config):" in written_code
 
-        # Temp file must be located inside `folder` and automatically deleted on exit
         temp_path = Path(captured_specs[0])
         assert temp_path.parent == tmp_path.resolve()
         assert not temp_path.exists()
@@ -183,6 +182,15 @@ class TestPushModuleQall:
         assert push_kwargs["local_only"] is True
         assert push_kwargs["workflow_spec"].file_path.startswith(str(tmp_path))
 
+    def test_raises_value_error_when_create_task_returns_none(
+        self, monkeypatch, tmp_path
+    ):
+        mod = make_module_def(name="empty_mod", version="1.0")
+        monkeypatch.setattr(pq, "create_task", lambda mods, ep: None)
+
+        with pytest.raises(ValueError, match="create task didn't work"):
+            pq.push_module_qall(str(tmp_path), mod, requirement=[])
+
     def test_propagates_registry_push_error(self, monkeypatch, tmp_path):
         mod = make_module_def(name="failing_mod", version="1.0")
 
@@ -194,8 +202,5 @@ class TestPushModuleQall:
             MagicMock(side_effect=RuntimeError("Registry push failed")),
         )
 
-        try:
+        with pytest.raises(RuntimeError, match="Registry push failed"):
             pq.push_module_qall(str(tmp_path), mod, requirement=[])
-            assert False, "Expected RuntimeError to be raised"
-        except RuntimeError as exc:
-            assert "Registry push failed" in str(exc)

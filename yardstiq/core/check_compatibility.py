@@ -1,5 +1,5 @@
 from yardstiq.object import Compatibility, Algorithm
-from yardstiq.runner import RunnerEngine
+from yardstiq.object.engine_type import EngineType
 from yardstiq.store import StoreEngine
 from typing import Any
 
@@ -45,9 +45,9 @@ def _meets_constraint(key: str, required: Any, available: Any) -> bool:
     return bool(available == required)
 
 
-def _algorithm_compatibility(algorithm : Algorithm, qpu_constraints : dict)  -> Compatibility:
+def _algorithm_compatibility(algorithm : Algorithm, qpu_constraints : dict, qpu_type: str)  -> Compatibility:
     is_compatible = True
-    comparison: dict[str, tuple[str, str, str]] = {}
+    comparison: dict[str, tuple[str, str, str]] = {"Storage type" : (algorithm.storage, qpu_type, "[bold green]OK[/bold green]")}
 
     constraints = algorithm.constraints
 
@@ -89,9 +89,9 @@ def _algorithm_compatibility(algorithm : Algorithm, qpu_constraints : dict)  -> 
     )
 
 
-def compatibility_checker(problem : str, qpu_constraint : dict, ) -> list[Compatibility] :
+def compatibility_checker(problem : str, qpu_constraint : dict, qpu_type : EngineType ) -> list[Compatibility] :
 
-    all_algorithms : dict[str, list] = list_algorithms()
+    all_algorithms : dict[str, list[Algorithm]] = list_algorithms()
     algorithms = all_algorithms.get(problem)
 
     if not algorithms:
@@ -101,6 +101,12 @@ def compatibility_checker(problem : str, qpu_constraint : dict, ) -> list[Compat
         )
 
     return [
-        _algorithm_compatibility(algorithm, qpu_constraint)
+        _algorithm_compatibility(algorithm, qpu_constraint, qpu_type.value) if algorithm.storage == qpu_type.value else Compatibility(
+            name=algorithm.name,
+            hash=algorithm.hash,
+            status=False,
+            constraints={"Storage type" : (algorithm.storage, qpu_type.value, "[bold red]FAIL[/bold red]")},
+            algorithm=algorithm,
+        )
         for algorithm in algorithms
     ]

@@ -7,10 +7,6 @@ from qall.provider.workflow.local.local_provider import LocalWorkflowProviderCli
 def _get_block_registry() -> BlockRegistry:
     return BlockRegistry()
 
-
-
-
-
 def _collect_constraints(
     node_hash: str,
     constraints: dict[str, Any],
