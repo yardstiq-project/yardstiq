@@ -1,4 +1,4 @@
-from websocket import Any
+from typing import Any
 from dataclasses import dataclass
 
 @dataclass(frozen=True)
