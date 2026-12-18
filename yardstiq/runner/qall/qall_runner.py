@@ -207,9 +207,9 @@ class QallRunner(RunnerEngine):
         return None
 
     @staticmethod
-    def login(provider_name: str, creds: dict[str, Any]) -> bool:
+    def login(provider_name: str, **kwargs) -> bool:
         """Login to provider using Qall"""
-        return login_provider(provider_name, creds)
+        return login_provider(provider_name, **kwargs)
 
     @staticmethod
     def logout() -> str:

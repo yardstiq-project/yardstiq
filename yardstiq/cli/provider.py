@@ -62,7 +62,7 @@ def login(
     runner = select_runner_engine()
 
     try:
-        authenticated = runner.login(provider_name, creds)
+        authenticated = runner.login(provider_name, credentials=creds)
         if not authenticated:
             err_console.print(
                 f"[bold red]Error:[/bold red] Failed to authenticate on [bold cyan]{provider_name}[/bold cyan]."
