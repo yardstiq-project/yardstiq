@@ -275,8 +275,8 @@ class TestProviderAuth:
         monkeypatch.setattr(qr, "login_provider", mock_login)
         monkeypatch.setattr(qr, "logout_provider", mock_logout)
 
-        assert QallRunner.login("scaleway", {"api_key": "secret"}) is True
-        mock_login.assert_called_once_with("scaleway", {"api_key": "secret"})
+        assert QallRunner.login("scaleway", credentials={"api_key": "secret"}) is True
+        mock_login.assert_called_once_with("scaleway", credentials={"api_key": "secret"})
 
         assert QallRunner.logout() == "scaleway"
         mock_logout.assert_called_once_with()

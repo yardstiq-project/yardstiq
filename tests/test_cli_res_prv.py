@@ -62,7 +62,7 @@ def test_provider_login_with_extra_args_and_registry(monkeypatch):
     assert result.exit_code == 0
     assert "Successfully authenticated on scaleway." in result.output
     assert "Successfully authenticated on https://reg.example.com." in result.output
-    mock_runner.login.assert_called_once_with("scaleway", {"api_key": "tok_123"})
+    mock_runner.login.assert_called_once_with("scaleway", credentials={"api_key": "tok_123"})
     mock_login_reg.assert_called_once_with(
         registry_domain="https://reg.example.com",
         credentials={"api_key": "tok_123"},
@@ -79,7 +79,7 @@ def test_provider_login_prompts_for_missing_fields(monkeypatch):
     )
 
     mock_runner = MagicMock()
-    mock_runner.login.side_effect = lambda name, creds: creds.get("token") == "secret"
+    mock_runner.login.side_effect = lambda name, credentials: credentials.get("token") == "secret"
     monkeypatch.setattr(prov_cli_mod, "select_runner_engine", lambda: mock_runner)
 
     result = runner.invoke(app, ["provider", "login", "ibm"], input="secret\n")
