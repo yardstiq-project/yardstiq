@@ -89,20 +89,12 @@ def test_run_aborts_when_engines_missing_or_incompatible(monkeypatch, tmp_path):
     ds_file = tmp_path / "graph.json"
     ds_file.write_text("{}", encoding="utf-8")
 
-    # Cas 1 : moteur manquant
     monkeypatch.setattr(main_mod, "select_store_engine", lambda: None)
     monkeypatch.setattr(main_mod, "select_runner_engine", lambda: None)
     res_missing = runner.invoke(app, ["run", "tsp", str(ds_file), "qpu_1"])
     assert res_missing.exit_code == 1
     assert "Engines not found" in res_missing.output
 
-    # Cas 2 : moteurs incompatibles
-    fake_store, fake_runner = _make_engines(compatible=False)
-    monkeypatch.setattr(main_mod, "select_store_engine", lambda: fake_store)
-    monkeypatch.setattr(main_mod, "select_runner_engine", lambda: fake_runner)
-    res_incompat = runner.invoke(app, ["run", "tsp", str(ds_file), "qpu_1"])
-    assert res_incompat.exit_code == 1
-    assert "are not compatible" in " ".join(res_incompat.output.split())
 
 
 def test_run_aborts_when_no_compatible_algorithm(monkeypatch, tmp_path):

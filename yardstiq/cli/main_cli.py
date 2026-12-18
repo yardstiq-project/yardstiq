@@ -160,14 +160,10 @@ def run(
     except Exception as e:
         _abort(str(e), debug=debug, exc=e)
 
-    ys_store_engine = select_store_engine()
     ys_runner_engine = select_runner_engine()
 
-    if ys_store_engine is None or ys_runner_engine is None:
+    if  ys_runner_engine is None:
         _abort(f"Engines not found to run Yardstiq.")
-
-    if not ys_runner_engine & ys_store_engine:
-        _abort(f"Store Engine: {ys_store_engine.name} and Runner Engine: {ys_runner_engine.name} are not compatible")
 
     try:
         resource, constraint = ys_runner_engine.find_resource(workflow_info)
@@ -233,6 +229,23 @@ def print_compatibility(
         )
         border = "green" if element.status else "red"
 
+        storage_info = element.constraints.get("Storage type")
+        if storage_info is not None:
+            algo_storage, runner_storage, storage_status = storage_info
+            if "FAIL" in str(storage_status):
+                console.print(
+                    Panel(
+                        f"Cant run algorithm because Runner engine needs "
+                        f"[bold cyan]{runner_storage}[/bold cyan] "
+                        f"but algorithm is saved as "
+                        f"[bold yellow]{algo_storage}[/bold yellow]",
+                        title=f"[bold]{element.name}[/bold] on [magenta]{resource_name}[/magenta] -> {verdict}",
+                        border_style="red",
+                        expand=False,
+                    )
+                )
+                continue
+
         table = Table(
             title=f"[bold]{element.name}[/bold] on [magenta]{resource_name}[/magenta] -> {verdict}",
             show_header=True,
@@ -247,6 +260,8 @@ def print_compatibility(
         table.add_column("Status", justify="center")
 
         for key, (required, qpu_spec, status) in element.constraints.items():
+            if key == "Storage type":
+                continue
             table.add_row(key, str(required), str(qpu_spec), str(status))
 
         console.print(table)
