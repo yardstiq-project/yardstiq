@@ -1,4 +1,5 @@
 from pathlib import Path
+from typing import Optional
 import typer
 from rich import box
 from rich.table import Table
@@ -30,6 +31,7 @@ module_cli = typer.Typer(
 
 @module_cli.command("add")
 def module_add(
+    ctx : typer.Context,
     path: Path = typer.Argument(
         ...,
         exists=True,
@@ -42,10 +44,27 @@ def module_add(
     requirement: list[str] = typer.Option(
         [], "--requirement", "-r", help="Dependencies needed to execute module(s)"
     ),
+    module_type : Optional[str] = typer.Option(
+        None, "--type", "-t", help="Select how to load module. Default is Yardstiq's loader. Example: quark"
+    ),
 ):
     """Add one or more modules to Yardstiq."""
 
+    kwargs = {}
+    for elem in ctx.args:
+        if elem.startswith("--"):
+            if "=" in elem:
+                key_value = elem[2:].split("=", 1)
+                if len(key_value) == 2:
+                    key, value = key_value
+                    kwargs[key] = value
+            else:
+                raise typer.BadParameter(f"Invalid argument format: {elem}. Expected --key=value.")
+
     store = select_store_engine()
+
+    if module_type == "quark":
+        pass
 
     add_to_db(
         path=path,

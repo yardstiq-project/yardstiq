@@ -350,11 +350,12 @@ def add_to_db(
     db_adder: Callable[[ComponentT, str, dict, str], str | None],
     requirements: list[str],
     label: str,
+    module_name: str = None,
     transform: Optional[Callable[[ComponentT], ComponentT]] = None,
 ) -> None:
     """Load, push to Qall registry, and save modules or algorithms to local DB."""
     try:
-        items = loader(str(path))
+        items = loader(str(path), name = module_name) if module_name else loader(str(path))
     except Exception as e:
         err_console.print(f"[bold red]Error:[/bold red] {e}")
         raise typer.Exit(code=1)

@@ -10,4 +10,5 @@ profiles:
       cpu:
       - '*'
     default: true
+dataloaders: {}
 version: '1.0'
