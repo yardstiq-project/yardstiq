@@ -1,6 +1,7 @@
 import logging
 from collections.abc import Collection
 from enum import Enum
+from pathlib import Path
 from typing import Any
 
 from .push_qall import push_algorithm_qall, push_module_qall
@@ -22,13 +23,20 @@ class QallStore(StoreEngine):
     type = EngineType.QALL_HASH
 
     @staticmethod
-    def add_algorithm(folder: str, algorithm: AlgorithmDef, requirement: list[str]) -> str:
-        return push_algorithm_qall(folder, algorithm, requirement, )
+    def _resolve_folder(source: str | Path) -> str:
+        f_p = Path(source)
+        if f_p.is_dir() or (not f_p.exists() and not f_p.suffix):
+            return str(f_p)
+        return str(f_p.parent)
 
     @staticmethod
-    def add_module(folder: str, module: ModuleDef, requirement: list[str]) -> str:
-        return push_module_qall(folder, module, requirement)
-    
+    def add_algorithm(source: str, algorithm: AlgorithmDef, requirement: list[str]) -> str:
+        return push_algorithm_qall(QallStore._resolve_folder(source), algorithm, requirement)
+
+    @staticmethod
+    def add_module(source: str, module: ModuleDef, requirement: list[str]) -> str:
+        return push_module_qall(QallStore._resolve_folder(source), module, requirement)
+
     @staticmethod
     def collect_constraints(hash : str) -> dict:
         constraints: dict[str, Any] = {}

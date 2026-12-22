@@ -16,11 +16,14 @@ def create_module(plugin: str, module_name : str, qall_config: dict) -> tuple[st
     for key, value in qall_config.items():
         qall_str += f"{key}={value}, "
 
+    plugin_name_source = plugin.replace('-', '_')
+
+
     preprocess = f"""
-from {plugin} import {module_name}
+from {plugin_name_source} import {module_name}
 import qall
 
-@qall.task(entrypoint=True, {qall_str[:-2]})
+@qall.task(entrypoint=True, requirements= ["{plugin}"], {qall_str[:-2]})
 def {module_name}_preprocess(data, mod = None, **kwargs):
     if mod is None:
         mod = {module_name}(kwargs)
@@ -29,10 +32,10 @@ def {module_name}_preprocess(data, mod = None, **kwargs):
 """
 
     postprocess = f"""
-from {plugin} import {module_name}
+from {plugin_name_source} import {module_name}
 import qall
 
-@qall.task(entrypoint=True, {qall_str[:-2]})
+@qall.task(entrypoint=True, requirements=["{plugin}"] {qall_str[:-2]})
 def {module_name}_postprocess(data, mod = None, **kwargs):
     if mod is None:
         mod = {module_name}(kwargs)

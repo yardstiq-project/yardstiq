@@ -30,30 +30,23 @@ algo_cli = typer.Typer(
 @algo_cli.command("add")
 def algorithm_add(
     problem: str = typer.Argument(..., help="Name of the problem to import"),
-    path: Path = typer.Argument(
+    source: str = typer.Argument(
         ...,
-        exists=True,
-        file_okay=True,
-        dir_okay=False,
-        readable=True,
-        resolve_path=True,
-        help="Path to the file containing the algorithm(s)",
+        help="Source of the algorithm(s) to import. Example: quark",
     ),
     requirement: list[str] = typer.Option(
         [], "--requirement", "-r", help="Dependencies needed to execute algorithm(s)"
     ),
 ):
     """Import one or more algorithms to Yardstiq."""
-
-    
-
     store = select_store_engine()
 
     add_to_db(
-        path=path,
+        source=source,
         loader=load_algorithms,
         pusher=store.add_algorithm,
-        store=store,
+        collector= store.collect_constraints,
+        db_type= store.type.value,
         db_adder=add_algorithm,
         requirements=requirement,
         label="algorithm",

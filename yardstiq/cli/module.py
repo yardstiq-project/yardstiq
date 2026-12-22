@@ -1,4 +1,3 @@
-from pathlib import Path
 from typing import Optional
 import typer
 from rich import box
@@ -10,8 +9,9 @@ from yardstiq.database.data_base import (
     delete_module,
     list_modules,
 )
-from yardstiq.core.engine_selector import select_store_engine
 
+from yardstiq.core.engine_selector import select_store_engine
+from yardstiq.store import QuarkStore
 
 
 from .utils import (
@@ -22,6 +22,7 @@ from .utils import (
     module_info,
     add_to_db,
     show_db_info,
+    err_console
 )
 
 module_cli = typer.Typer(
@@ -29,17 +30,15 @@ module_cli = typer.Typer(
 )
 
 
-@module_cli.command("add")
+@module_cli.command("add", context_settings={"allow_extra_args": True, "ignore_unknown_options": True})
 def module_add(
     ctx : typer.Context,
-    path: Path = typer.Argument(
+    source: str = typer.Argument(
         ...,
-        exists=True,
-        file_okay=True,
-        dir_okay=False,
-        readable=True,
-        resolve_path=True,
-        help="Path to the file containing the module(s)",
+        help="Source of the module(s) to import. Example: quark",
+    ),
+    module_name: str = typer.Option(
+        None, "--name", "-n", help="Name of the module to import"
     ),
     requirement: list[str] = typer.Option(
         [], "--requirement", "-r", help="Dependencies needed to execute module(s)"
@@ -61,20 +60,46 @@ def module_add(
             else:
                 raise typer.BadParameter(f"Invalid argument format: {elem}. Expected --key=value.")
 
-    store = select_store_engine()
 
     if module_type == "quark":
-        pass
+        if module_name is None:
+            raise typer.BadParameter(f"Usage error: Please provide module names when using Quark")
+        try :
+            dags = QuarkStore.add_quark_module(source, module_name, kwargs)
+            version = "preprocess"
+            for dag in dags:
+                with console.status(
+                                f"[cyan]Pushing Quark module[bold]{module_name}[/bold] to Qall registry...[/cyan]"
+                            ):
+                    mod = QuarkStore.create_module_quark(module_name, version)
+                    constraints = QuarkStore.collect_constraints(dag)
+                    add_module(mod, dag, constraints, QuarkStore.type.value)
+                console.print(
+                    f"[bold green]✔[/bold green] Successfully added [bold cyan]{module_name}[/bold cyan] "
+                    f"to local database ([dim]{dag}[/dim])"
+                )
+                version = "postprocess"
 
-    add_to_db(
-        path=path,
-        loader=load_modules,
-        pusher=store.add_module,
-        store= store,
-        db_adder=add_module,  
-        requirements=requirement,
-        label="module",
-    )
+        except Exception as e:
+            err_console.print(f"[bold red]Error:[/bold red] {e}")
+            err_console.print_exception(show_locals=True)  # show_locals est optionnel
+            raise typer.Exit(code=1)
+
+    else :
+        store = select_store_engine()
+
+        add_to_db(
+            source=source,
+            loader=load_modules,
+            pusher=store.add_module,
+            collector=store.collect_constraints,
+            db_type=store.type.value,
+            db_adder=add_module,
+            requirements=requirement,
+            label="module",
+            module_name=module_name,
+        )
+
 
 
 @module_cli.command("ls")
@@ -101,6 +126,7 @@ def list_module():
     table.add_column("ID", style="cyan", no_wrap=True)
     table.add_column("Version", style="bold white", no_wrap=True)
     table.add_column("Tags", style="magenta")
+    table.add_column("Store type", style="cyan")
     table.add_column("Hash", style="dim")
 
     for group_idx, (name, modules) in enumerate(non_empty_groups):
@@ -119,6 +145,11 @@ def list_module():
             tags_display = (
                 ", ".join(module.tags) if getattr(module, "tags", None) else "-"
             )
+
+            store_type = getattr(module, "storage", None)
+            if store_type is None:
+                store_type = "Undefined"
+
             hash_display = (
                 getattr(module, "hash", None)
                 or "[italic yellow]not pushed[/italic yellow]"
@@ -129,6 +160,7 @@ def list_module():
                 id_display,
                 version_display,
                 tags_display,
+                store_type,
                 hash_display,
             )
 

@@ -292,12 +292,13 @@ class TestDbHelpers:
         def fake_transform(it):
             it.problem = "maxcut"
             return it
-
+        
         cli_utils.add_to_db(
-            path=src_file,
+            source=str(src_file),
             loader=lambda _: [item],
             pusher=lambda folder, it, reqs: "push_hash_123",
-            store=mock_store,
+            collector=mock_store.collect_constraints,
+            db_type=mock_store.type.value,
             db_adder=lambda it, h, c, st: added_calls.append((it, h, c, st))
             or "new-uuid",
             requirements=["numpy"],
@@ -312,34 +313,36 @@ class TestDbHelpers:
         ]
 
     def test_add_to_db_empty_or_duplicate_exits_with_code_1(self, tmp_path):
-        src_file = tmp_path / "mods.py"
-        src_file.write_text("# dummy\n", encoding="utf-8")
-        mock_store = self._make_mock_store()
+            src_file = tmp_path / "mods.py"
+            src_file.write_text("# dummy\n", encoding="utf-8")
+            mock_store = self._make_mock_store()
 
-        with pytest.raises(typer.Exit) as exc_empty:
-            cli_utils.add_to_db(
-                path=src_file,
-                loader=lambda _: [],
-                pusher=MagicMock(),
-                store=mock_store,
-                db_adder=MagicMock(),
-                requirements=[],
-                label="module",
-            )
-        assert exc_empty.value.exit_code == 1
+            with pytest.raises(typer.Exit) as exc_empty:
+                cli_utils.add_to_db(
+                    source=str(src_file),
+                    loader=lambda _: [],
+                    pusher=MagicMock(),
+                    collector=mock_store.collect_constraints,
+                    db_type=mock_store.type.value,
+                    db_adder=MagicMock(),
+                    requirements=[],
+                    label="module",
+                )
+            assert exc_empty.value.exit_code == 1
 
-        # Doublon ou échec d'insertion en DB retournant None -> code 1
-        with pytest.raises(typer.Exit) as exc_dup:
-            cli_utils.add_to_db(
-                path=src_file,
-                loader=lambda _: [SimpleNamespace(name="mod_dup")],
-                pusher=lambda *_: "same_hash",
-                store=mock_store,
-                db_adder=lambda *_: None,
-                requirements=[],
-                label="module",
-            )
-        assert exc_dup.value.exit_code == 1
+            # Doublon ou échec d'insertion en DB retournant None -> code 1
+            with pytest.raises(typer.Exit) as exc_dup:
+                cli_utils.add_to_db(
+                    source=str(src_file),
+                    loader=lambda _: [SimpleNamespace(name="mod_dup")],
+                    pusher=lambda *_: "same_hash",
+                    collector=mock_store.collect_constraints,
+                    db_type=mock_store.type.value,
+                    db_adder=lambda *_: None,
+                    requirements=[],
+                    label="module",
+                )
+            assert exc_dup.value.exit_code == 1
 
     def test_clear_delete_and_show_db_info(self):
         cleared = []

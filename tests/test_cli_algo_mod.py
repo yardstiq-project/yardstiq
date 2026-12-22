@@ -60,7 +60,8 @@ def test_algorithm_add_clear_delete_and_info(monkeypatch, tmp_path):
     mock_add_to_db.assert_called_once()
     kwargs = mock_add_to_db.call_args.kwargs
     assert kwargs["requirements"] == ["scipy"]
-    assert kwargs["store"] is mock_store
+    assert kwargs["collector"] == mock_store.collect_constraints
+    assert kwargs["db_type"] == mock_store.type.value
     assert kwargs["pusher"] == mock_store.add_algorithm
 
     # Vérifie que la lambda transform assigne bien le problem si absent
@@ -131,7 +132,8 @@ def test_module_add_clear_info_and_delete(monkeypatch, tmp_path):
     mock_add_to_db.assert_called_once()
     kwargs = mock_add_to_db.call_args.kwargs
     assert kwargs["requirements"] == ["qiskit"]
-    assert kwargs["store"] is mock_store
+    assert kwargs["collector"] == mock_store.collect_constraints
+    assert kwargs["db_type"] == mock_store.type.value
     assert kwargs["pusher"] == mock_store.add_module
 
     assert runner.invoke(app, ["module", "clear", "-y"]).exit_code == 0

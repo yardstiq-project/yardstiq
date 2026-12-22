@@ -61,7 +61,6 @@ def _abort(
 @app.command("init")
 def init() -> None:
     """Initialize Yardstiq modules and algorithms."""
-
     folder = Path(str(files("yardstiq").joinpath("problem")))
 
     module_files = sorted(
@@ -70,17 +69,28 @@ def init() -> None:
     )
 
     store = select_store_engine()
+    had_errors = False
 
-    for module in module_files:  
-        add_to_db(
-            path=module,
-            loader=load_modules,
-            pusher=store.add_module,
-            store=store,
-            db_adder=add_module,
-            requirements=["qiskit", "qall"],
-            label="module",
-        )  
+    for module in module_files:
+        try:
+            add_to_db(
+                source=str(module),
+                loader=load_modules,
+                pusher=store.add_module,
+                collector=store.collect_constraints,
+                db_type=store.type.value,
+                db_adder=add_module,
+                requirements=["qiskit", "qall"],
+                label="module",
+            )
+        except typer.Exit as e:
+            if e.exit_code != 0:
+                had_errors = True
+        except Exception as e:
+            had_errors = True
+            err_console.print(
+                f"[bold yellow]Warning:[/bold yellow] Failed to import module [cyan]{module}[/cyan]: {e}"
+            )
 
     algorithm_files = sorted(
         f for d in folder.iterdir()
@@ -90,15 +100,28 @@ def init() -> None:
     )
 
     for algorithm in algorithm_files:
-        add_to_db(
-            path=algorithm,
-            loader=load_algorithms,
-            pusher=store.add_algorithm,
-            store=store,
-            db_adder=add_algorithm,
-            requirements=["qiskit", "qall"],
-            label="algorithm",
-        )
+        try:
+            add_to_db(
+                source=str(algorithm),
+                loader=load_algorithms,
+                pusher=store.add_algorithm,
+                collector=store.collect_constraints,
+                db_adder=add_algorithm,
+                db_type=store.type.value,
+                requirements=["qiskit", "qall"],
+                label="algorithm",
+            )
+        except typer.Exit as e:
+            if e.exit_code != 0:
+                had_errors = True
+        except Exception as e:
+            had_errors = True
+            err_console.print(
+                f"[bold yellow]Warning:[/bold yellow] Failed to import algorithm [cyan]{algorithm}[/cyan]: {e}"
+            )
+
+    if had_errors:
+        raise typer.Exit(code=1)
 
 
 @app.command("run")

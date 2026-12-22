@@ -1,10 +1,11 @@
 import importlib.util
 import inspect
+import os
 import shlex
 import sys
 from pathlib import Path
 from types import ModuleType
-from typing import Callable, Optional, Sequence, TypeVar
+from typing import Callable, Optional, Sequence, TypeVar, Any
 
 import typer
 from rich import box
@@ -98,6 +99,15 @@ def _load_objects(file_path: str, target_cls: type[ComponentT]) -> list[Componen
 
 
 def load_modules(file_path: str) -> list[ModuleDef]:
+    resolved_path = Path(file_path).resolve()
+    if not resolved_path.exists():
+        raise typer.BadParameter(f"File '{file_path}' does not exist.")
+    if resolved_path.is_dir():
+        raise typer.BadParameter(f"Path '{file_path}' is a directory, expected a file.")
+    if not resolved_path.is_file():
+        raise typer.BadParameter(f"Path '{file_path}' is not a valid file.")
+    if not os.access(resolved_path, os.R_OK):
+        raise typer.BadParameter(f"File '{file_path}' is not readable.")
     return _load_objects(file_path, ModuleDef)
 
 
@@ -343,30 +353,30 @@ def module_info(module_id: str) -> Optional[RenderableType]:
 
 
 def add_to_db(
-    path: Path,
-    loader: Callable[[str], Sequence[ComponentT]],
-    pusher: Callable[[str, ComponentT, list[str]], str],
-    store : StoreEngine,
-    db_adder: Callable[[ComponentT, str, dict, str], str | None],
+    source: str,
+    loader: Callable[[str], list[Any]],
+    pusher: Callable[[str, Any, list[str]], str],
+    collector: Callable[[str], dict],
+    db_type: str,
+    db_adder: Callable[[Any, str, dict, str], str | None],
     requirements: list[str],
     label: str,
-    module_name: str = None,
-    transform: Optional[Callable[[ComponentT], ComponentT]] = None,
+    module_name: list[str] = None,
+    transform: Optional[Callable[[Any], Any]] = None,
 ) -> None:
     """Load, push to Qall registry, and save modules or algorithms to local DB."""
     try:
-        items = loader(str(path), name = module_name) if module_name else loader(str(path))
+        items = loader(str(source), name = module_name) if module_name else loader(str(source))
     except Exception as e:
         err_console.print(f"[bold red]Error:[/bold red] {e}")
         raise typer.Exit(code=1)
 
     if not items:
         err_console.print(
-            f"[bold red]Error:[/bold red] No {label}s found in file [cyan]{path}[/cyan]"
+            f"[bold red]Error:[/bold red] No {label}s found in file [cyan]{source}[/cyan]"
         )
         raise typer.Exit(code=1)
 
-    folder = str(path.parent)
     had_errors = False
 
     for item in items:
@@ -377,8 +387,8 @@ def add_to_db(
             with console.status(
                 f"[cyan]Pushing [bold]{item.name}[/bold] to Qall registry...[/cyan]"
             ):
-                item_hash = pusher(folder, item, requirements)
-                constraints = store.collect_constraints(item_hash)
+                item_hash = pusher(source, item, requirements)
+                constraints = collector(item_hash)
         except Exception as e:
             err_console.print(
                 f"[bold red]Error:[/bold red] Failed to push [bold cyan]{item.name}[/bold cyan]: {e}"
@@ -386,9 +396,9 @@ def add_to_db(
             had_errors = True
             continue
 
-        if not db_adder(item, item_hash, constraints, store.type.value):
+        if not db_adder(item, item_hash, constraints, db_type):
             err_console.print(
-                f"[bold red]Error:[/bold red] {label.capitalize()} [bold cyan]{item.name}[/bold cyan] "
+                f"[bold yellow]Warning:[/bold yellow] {label.capitalize()} [bold cyan]{item.name}[/bold cyan] "
                 f"is already registered ([dim]{item_hash}[/dim])"
             )
             had_errors = True

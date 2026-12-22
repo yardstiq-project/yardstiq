@@ -14,11 +14,11 @@ class StoreEngine(ABC, metaclass= EngineMeta):
     version : str
 
     @abstractmethod
-    def add_algorithm(folder: str, algorithm: AlgorithmDef, requirement: list[str]) -> str:
+    def add_algorithm(source: str, algorithm: AlgorithmDef, requirement: list[str]) -> str:
         pass
 
     @abstractmethod
-    def add_module(folder: str, module: ModuleDef, requirement: list[str]) -> str:
+    def add_module(source: str, module: ModuleDef, requirement: list[str]) -> str:
         pass    
 
     @abstractmethod

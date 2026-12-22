@@ -1,12 +1,15 @@
-from yardstiq.store import StoreEngine, QallStore
+from yardstiq.store import StoreEngine, QallStore, QuarkStore
 from yardstiq.runner import RunnerEngine, QallRunner
 
 
 DEFAULT_STORE = QallStore
 DEFAULT_RUNNER = QallRunner
 
-def select_store_engine() -> StoreEngine | None:
+def select_store_engine(name: str = None) -> StoreEngine | None:
     """Selects the yardstiq store engine"""
+
+    if name == "quark":
+        return QuarkStore
 
     return DEFAULT_STORE
 
