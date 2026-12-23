@@ -44,3 +44,37 @@ def {module_name}_postprocess(data, mod = None, **kwargs):
 """
 
     return (preprocess, postprocess)
+
+
+
+
+
+def create_algorithm(modules: list, name: str, qall_config: dict) -> tuple[str, str]:
+    algorithm_name = name
+    imports = "import qall\nimport quark\n\n"
+
+    config_str = ", ".join(f"{k}={repr(v)}" for k, v in qall_config.items())
+
+    core = [
+        f"@qall.workflow({config_str})",
+        f"def {name}(config):",
+        "    res = config",
+    ]
+
+    for module in modules:
+        if isinstance(module, dict):
+            key, params = next(iter(module.items()))
+            kwargs = ", ".join(f"{k}={repr(v)}" for k, v in params.items())
+            core.append(f"    res = {key}(res, {kwargs})")
+            algorithm_name += ":" + key
+        elif isinstance(module, str):
+            core.append(f"    res = {module}(res)")
+            algorithm_name += ":" + module
+        else:
+            raise TypeError(f"Received unexpected module: {type(module)}")
+
+    core.append("    return res")
+
+    source = imports + "\n".join(core)
+
+    return source, algorithm_name
