@@ -22,7 +22,8 @@ from .utils import (
     module_info,
     add_to_db,
     show_db_info,
-    err_console
+    err_console,
+    quark_manager
 )
 
 module_cli = typer.Typer(
@@ -64,27 +65,16 @@ def module_add(
     if module_type == "quark":
         if module_name is None:
             raise typer.BadParameter(f"Usage error: Please provide module names when using Quark")
-        try :
-            dags = QuarkStore.add_quark_module(source, module_name, kwargs)
-            version = "preprocess"
-            for dag in dags:
-                with console.status(
-                                f"[cyan]Pushing Quark module[bold]{module_name}[/bold] to Qall registry...[/cyan]"
-                            ):
-                    mod = QuarkStore.create_module_quark(module_name, version)
-                    constraints = QuarkStore.collect_constraints(dag)
-                    add_module(mod, dag, constraints, QuarkStore.type.value)
-                console.print(
-                    f"[bold green]✔[/bold green] Successfully added [bold cyan]{module_name}[/bold cyan] "
-                    f"to local database ([dim]{dag}[/dim])"
-                )
-                version = "postprocess"
-
-        except Exception as e:
-            err_console.print(f"[bold red]Error:[/bold red] {e}")
-            err_console.print_exception(show_locals=True)  # show_locals est optionnel
-            raise typer.Exit(code=1)
-
+        quark_manager(
+            QuarkStore.add_quark_module,
+            QuarkStore.create_module_quark,
+            QuarkStore.collect_constraints,
+            add_module,
+            source,
+            module_name,
+            kwargs,
+            QuarkStore.type.value
+        )
     else :
         store = select_store_engine()
 

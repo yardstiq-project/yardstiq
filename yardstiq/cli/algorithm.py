@@ -1,8 +1,11 @@
 from dataclasses import replace
 from pathlib import Path
+from typing import Optional
 import typer
 from rich import box
 from rich.table import Table
+
+from yardstiq.store import QuarkStore
 
 from yardstiq.database.data_base import (
     add_algorithm,
@@ -20,6 +23,7 @@ from .utils import (
     delete_in_db,
     load_algorithms,
     show_db_info,
+    quark_manager,
 )
 
 algo_cli = typer.Typer(
@@ -27,8 +31,9 @@ algo_cli = typer.Typer(
 )
 
 
-@algo_cli.command("add")
+@algo_cli.command("add", context_settings={"allow_extra_args": True, "ignore_unknown_options": True})
 def algorithm_add(
+    ctx : typer.Context,
     problem: str = typer.Argument(..., help="Name of the problem to import"),
     source: str = typer.Argument(
         ...,
@@ -37,25 +42,54 @@ def algorithm_add(
     requirement: list[str] = typer.Option(
         [], "--requirement", "-r", help="Dependencies needed to execute algorithm(s)"
     ),
+    algorithm_type : Optional[str] = typer.Option(
+        None, "--type", "-t", help="Select how to load algorithm. Default is Yardstiq's loader. Example: quark"
+    ),
 ):
     """Import one or more algorithms to Yardstiq."""
-    store = select_store_engine()
 
-    add_to_db(
-        source=source,
-        loader=load_algorithms,
-        pusher=store.add_algorithm,
-        collector= store.collect_constraints,
-        db_type= store.type.value,
-        db_adder=add_algorithm,
-        requirements=requirement,
-        label="algorithm",
-        transform=lambda algo: (
-            replace(algo, problem=problem)
-            if getattr(algo, "problem", None) is None
-            else algo
-        ),
-    )
+    kwargs = {}
+    for elem in ctx.args:
+        if elem.startswith("--"):
+            if "=" in elem:
+                key_value = elem[2:].split("=", 1)
+                if len(key_value) == 2:
+                    key, value = key_value
+                    kwargs[key] = value
+            else:
+                raise typer.BadParameter(f"Invalid argument format: {elem}. Expected --key=value.")
+
+    if algorithm_type == "quark":
+        store = select_store_engine("quark")
+        quark_manager(
+            QuarkStore.add_quark_algorithm_config,
+            QuarkStore.create_algorithm_quark,
+            QuarkStore.collect_constraints,
+            add_algorithm,
+            source,
+            problem,
+            kwargs,
+            QuarkStore.type.value
+        )
+
+    else:
+        store = select_store_engine()
+
+        add_to_db(
+            source=source,
+            loader=load_algorithms,
+            pusher=store.add_algorithm,
+            collector= store.collect_constraints,
+            db_type= store.type.value,
+            db_adder=add_algorithm,
+            requirements=requirement,
+            label="algorithm",
+            transform=lambda algo: (
+                replace(algo, problem=problem)
+                if getattr(algo, "problem", None) is None
+                else algo
+            ),
+        )
 
 
 @algo_cli.command("ls")

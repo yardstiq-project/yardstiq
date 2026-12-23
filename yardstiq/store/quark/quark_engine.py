@@ -4,7 +4,7 @@ from enum import Enum
 import tempfile
 from typing import Any, override
 
-from yardstiq.object import Algorithm, AlgorithmDef, ModuleDef
+from yardstiq.object import Algorithm, AlgorithmDef, ModuleDef, QuarkModule, QuarkAlgorithm
 from ..qall.qall_engine import QallStore
 
 from yardstiq.object.compatibility import Compatibility
@@ -24,10 +24,11 @@ class QuarkStore:
     type = EngineType.QALL_HASH
 
     @staticmethod
-    def add_quark_module(plugin_name: str, module_name: str, config: dict) -> list[str]:
+    def add_quark_module(plugin_name: str, module_name: str, config: dict) -> list[QuarkModule]:
         process = create_module(plugin_name, module_name, config)
 
-        dags = []
+        flag = "preprocess"
+        lst = []
         for content in process:
             with tempfile.NamedTemporaryFile(
                 mode="w+", delete=True, suffix=".py", dir="."
@@ -41,12 +42,18 @@ class QuarkStore:
                     local_only=True,
                     workflow_version="Quark:Pypi",
                 )
-                dags.append(dag.root_hash)
+                lst.append(
+                    QuarkModule(
+                        name= ":".join([plugin_name, module_name,flag]),
+                        hash=dag.root_hash,
+                        version= "1"
+                    )
+                )
+                flag = "postprocess"
 
-        if dag is None:
+        if lst is None:
             raise ValueError("create_module returned an empty tuple.")
-
-        return dags
+        return lst
 
     @staticmethod
     def create_module_quark(name : str, version : str) -> ModuleDef:
@@ -67,3 +74,14 @@ class QuarkStore:
     @staticmethod
     def add_quark_algorithm_config(folder: str, module: ModuleDef, requirement: list[str]) -> str:
         return
+
+
+    @staticmethod
+    def load_config(algorithm_name: str, config_path : str) -> list[QuarkAlgorithm]:
+        pass
+
+
+    @staticmethod
+    def create_algorithm_quark(name : str, version : str) -> AlgorithmDef:
+        pass
+    

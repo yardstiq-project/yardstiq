@@ -5,7 +5,7 @@ from yardstiq.runner import RunnerEngine, QallRunner
 DEFAULT_STORE = QallStore
 DEFAULT_RUNNER = QallRunner
 
-def select_store_engine(name: str = None) -> StoreEngine | None:
+def select_store_engine(name: str = None) -> StoreEngine | QuarkStore | None:
     """Selects the yardstiq store engine"""
 
     if name == "quark":

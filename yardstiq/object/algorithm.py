@@ -33,3 +33,10 @@ class Algorithm:
     id: Optional[str]
     constraints : dict
     storage : str
+
+
+@dataclass(frozen=True)
+class QuarkAlgorithm:
+    name : str
+    hash : str
+    version : str

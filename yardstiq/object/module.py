@@ -34,3 +34,9 @@ class ModuleDef:
 
     def __call__(self, *args: Any, **call_kwargs: Any) -> Any:
         return self.function(*args, **call_kwargs)
+
+@dataclass(frozen=True)
+class QuarkModule:
+    name : str
+    hash : str
+    version : str

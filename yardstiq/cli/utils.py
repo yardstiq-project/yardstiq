@@ -472,3 +472,37 @@ def show_db_info(
         raise typer.Exit(code=1)
 
     console.print(info)
+
+
+
+def quark_manager(
+        push : Callable,
+        create : Callable,
+        collector : Callable,
+        add : Callable,
+        source : str,
+        name : str,
+        kwargs : dict,   
+        quark_type : str,
+):
+    try : 
+        items = push(source, name, kwargs)
+    except Exception as e:
+        err_console.print(f"[bold red]Error:[/bold red] {e}")
+        err_console.print_exception(show_locals=True)  # show_locals est optionnel
+        raise typer.Exit(code=1)
+    
+    for item in items:
+                with console.status(
+                                f"[cyan]Pushing Quark module[bold]{item.name}[/bold] to Qall registry...[/cyan]"
+                            ):
+                    elem = create(item.name, item.version)
+                    constraints = collector(item.hash)
+                    if add(elem, item.hash, constraints, quark_type) is None:
+                        err_console.print(f"[bold red]Error:[/bold red] element {elem.name} is already registered in db.")
+                        return
+                
+                console.print(
+                    f"[bold green]✔[/bold green] Successfully added [bold cyan]{item.name}[/bold cyan] "
+                    f"to local database ([dim]{item.hash}[/dim])"
+                )
